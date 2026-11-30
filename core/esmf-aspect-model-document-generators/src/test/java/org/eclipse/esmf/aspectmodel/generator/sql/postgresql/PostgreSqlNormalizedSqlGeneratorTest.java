@@ -59,17 +59,17 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          COMMENT ON COLUMN extending_test_entity.entity_property IS 'This is a property for the test entity.';
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#ExtendingTestEntity
 
-         CREATE TABLE IF NOT EXISTS extending_test_entity___references (
-           _id_source BIGINT NOT NULL REFERENCES aspect_with_abstract_entity (_id),
-           _id_target BIGINT NOT NULL REFERENCES extending_test_entity (_id),
-           property_name TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS aspect_with_abstract_entity (
            _id BIGINT NOT NULL PRIMARY KEY
          );
          COMMENT ON TABLE aspect_with_abstract_entity IS 'This is a test description';
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithAbstractEntity
+
+         CREATE TABLE IF NOT EXISTS extending_test_entity___references (
+           _id_source BIGINT NOT NULL REFERENCES aspect_with_abstract_entity (_id),
+           _id_target BIGINT NOT NULL REFERENCES extending_test_entity (_id),
+           property_name TEXT NOT NULL
+         );
          """ );
    }
 
@@ -88,16 +88,16 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
    @Test
    void testAspectWithCollection() {
       assertThat( sql( TestAspect.ASPECT_WITH_COLLECTION ) ).isEqualTo( """
-         CREATE TABLE IF NOT EXISTS aspect_with_collection__test_property (
-           _id_source BIGINT NOT NULL REFERENCES aspect_with_collection (_id),
-           value TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS aspect_with_collection (
            _id BIGINT NOT NULL PRIMARY KEY
          );
          COMMENT ON TABLE aspect_with_collection IS 'This is a test description';
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithCollection
+
+         CREATE TABLE IF NOT EXISTS aspect_with_collection__test_property (
+           _id_source BIGINT NOT NULL REFERENCES aspect_with_collection (_id),
+           value TEXT NOT NULL
+         );
          """ );
    }
 
@@ -105,6 +105,11 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
    void testAspectWithCollectionsWithElementCharacteristicAndSimpleDataType() {
       assertThat( sql( TestAspect.ASPECT_WITH_COLLECTIONS_WITH_ELEMENT_CHARACTERISTIC_AND_SIMPLE_DATA_TYPE ) ).isEqualTo(
             """
+               CREATE TABLE IF NOT EXISTS aspect_with_collections_with_element_characteristic_and_simple_data_type (
+                 _id BIGINT NOT NULL PRIMARY KEY
+               );
+               -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithCollectionsWithElementCharacteristicAndSimpleDataType
+
                CREATE TABLE IF NOT EXISTS aspect_with_collections_with_element_characteristic_and_simple_data_type__test_property (
                  _id_source BIGINT NOT NULL REFERENCES aspect_with_collections_with_element_characteristic_and_simple_data_type (_id),
                  value TEXT NOT NULL
@@ -114,11 +119,6 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
                  _id_source BIGINT NOT NULL REFERENCES aspect_with_collections_with_element_characteristic_and_simple_data_type (_id),
                  value TEXT NOT NULL
                );
-
-               CREATE TABLE IF NOT EXISTS aspect_with_collections_with_element_characteristic_and_simple_data_type (
-                 _id BIGINT NOT NULL PRIMARY KEY
-               );
-               -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithCollectionsWithElementCharacteristicAndSimpleDataType
                """ );
    }
 
@@ -131,16 +131,16 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity
 
+         CREATE TABLE IF NOT EXISTS aspect_with_collection_and_element_characteristic (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithCollectionAndElementCharacteristic
+
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_collection_and_element_characteristic (_id),
            _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
            property_name TEXT NOT NULL
          );
-
-         CREATE TABLE IF NOT EXISTS aspect_with_collection_and_element_characteristic (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithCollectionAndElementCharacteristic
          """ );
    }
 
@@ -148,30 +148,50 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
    void testAspectWithCollectionOfSimpleType() {
       assertThat( sql( TestAspect.ASPECT_WITH_COLLECTION_OF_SIMPLE_TYPE ) ).isEqualTo(
             """
-               CREATE TABLE IF NOT EXISTS aspect_with_collection_of_simple_type__test_list (
-                 _id_source BIGINT NOT NULL REFERENCES aspect_with_collection_of_simple_type (_id),
-                 value INTEGER NOT NULL
-               );
-
                CREATE TABLE IF NOT EXISTS aspect_with_collection_of_simple_type (
                  _id BIGINT NOT NULL PRIMARY KEY
                );
                -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithCollectionOfSimpleType
+
+               CREATE TABLE IF NOT EXISTS aspect_with_collection_of_simple_type__test_list (
+                 _id_source BIGINT NOT NULL REFERENCES aspect_with_collection_of_simple_type (_id),
+                 value INTEGER NOT NULL
+               );
                """ );
    }
 
    @Test
    void testAspectWithComplexCollectionEnum() {
       assertThat( sql( TestAspect.ASPECT_WITH_COMPLEX_COLLECTION_ENUM ) ).isEqualTo( """
-         CREATE TABLE IF NOT EXISTS my_entity_one__entity_property_one (
-           _id_source BIGINT NOT NULL REFERENCES my_entity_one (_id),
-           value TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS my_entity_one (
            _id BIGINT NOT NULL PRIMARY KEY
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityOne
+
+         CREATE TABLE IF NOT EXISTS my_entity_two (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityTwo
+
+         CREATE TABLE IF NOT EXISTS my_entity_three (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityThree
+
+         CREATE TABLE IF NOT EXISTS my_entity_four (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityFour
+
+         CREATE TABLE IF NOT EXISTS aspect_with_complex_collection_enum (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithComplexCollectionEnum
+
+         CREATE TABLE IF NOT EXISTS my_entity_one__entity_property_one (
+           _id_source BIGINT NOT NULL REFERENCES my_entity_one (_id),
+           value TEXT NOT NULL
+         );
 
          CREATE TABLE IF NOT EXISTS my_entity_one___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_complex_collection_enum (_id),
@@ -184,11 +204,6 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
            value TEXT NOT NULL CONSTRAINT u_value UNIQUE
          );
 
-         CREATE TABLE IF NOT EXISTS my_entity_two (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityTwo
-
          CREATE TABLE IF NOT EXISTS my_entity_two___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_complex_collection_enum (_id),
            _id_target BIGINT NOT NULL REFERENCES my_entity_two (_id),
@@ -199,11 +214,6 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
            _id_source BIGINT NOT NULL REFERENCES my_entity_three (_id),
            value TEXT NOT NULL CONSTRAINT u_value UNIQUE
          );
-
-         CREATE TABLE IF NOT EXISTS my_entity_three (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityThree
 
          CREATE TABLE IF NOT EXISTS my_entity_three___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_complex_collection_enum (_id),
@@ -216,21 +226,11 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
            value TEXT NOT NULL
          );
 
-         CREATE TABLE IF NOT EXISTS my_entity_four (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityFour
-
          CREATE TABLE IF NOT EXISTS my_entity_four___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_complex_collection_enum (_id),
            _id_target BIGINT NOT NULL REFERENCES my_entity_four (_id),
            property_name TEXT NOT NULL
          );
-
-         CREATE TABLE IF NOT EXISTS aspect_with_complex_collection_enum (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithComplexCollectionEnum
          """ );
    }
 
@@ -243,27 +243,27 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityTwo
 
+         CREATE TABLE IF NOT EXISTS my_entity_one (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityOne
+
+         CREATE TABLE IF NOT EXISTS aspect_with_complex_entity_collection_enum (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithComplexEntityCollectionEnum
+
          CREATE TABLE IF NOT EXISTS my_entity_two___references (
            _id_source BIGINT NOT NULL REFERENCES my_entity_one (_id),
            _id_target BIGINT NOT NULL REFERENCES my_entity_two (_id),
            property_name TEXT NOT NULL
          );
 
-         CREATE TABLE IF NOT EXISTS my_entity_one (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityOne
-
          CREATE TABLE IF NOT EXISTS my_entity_one___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_complex_entity_collection_enum (_id),
            _id_target BIGINT NOT NULL REFERENCES my_entity_one (_id),
            property_name TEXT NOT NULL
          );
-
-         CREATE TABLE IF NOT EXISTS aspect_with_complex_entity_collection_enum (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithComplexEntityCollectionEnum
          """ );
    }
 
@@ -280,17 +280,17 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          COMMENT ON COLUMN evaluation_result.description IS 'Human-readable description of the process result code';
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#EvaluationResult
 
-         CREATE TABLE IF NOT EXISTS evaluation_result___references (
-           _id_source BIGINT NOT NULL REFERENCES aspect_with_complex_enum_incl_optional (_id),
-           _id_target BIGINT NOT NULL REFERENCES evaluation_result (_id),
-           property_name TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS aspect_with_complex_enum_incl_optional (
            _id BIGINT NOT NULL PRIMARY KEY,
            simple_result TEXT NOT NULL
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithComplexEnumInclOptional
+
+         CREATE TABLE IF NOT EXISTS evaluation_result___references (
+           _id_source BIGINT NOT NULL REFERENCES aspect_with_complex_enum_incl_optional (_id),
+           _id_target BIGINT NOT NULL REFERENCES evaluation_result (_id),
+           property_name TEXT NOT NULL
+         );
          """ );
    }
 
@@ -331,12 +331,6 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          COMMENT ON COLUMN left_entity.result IS 'Left Type Characteristic';
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#LeftEntity
 
-         CREATE TABLE IF NOT EXISTS left_entity___references (
-           _id_source BIGINT NOT NULL REFERENCES aspect_with_either_with_complex_types (_id),
-           _id_target BIGINT NOT NULL REFERENCES left_entity (_id),
-           property_name TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS right_entity (
            _id BIGINT NOT NULL PRIMARY KEY,
            error TEXT NOT NULL
@@ -344,16 +338,22 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          COMMENT ON COLUMN right_entity.error IS 'Right Type Characteristic';
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#RightEntity
 
+         CREATE TABLE IF NOT EXISTS aspect_with_either_with_complex_types (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEitherWithComplexTypes
+
+         CREATE TABLE IF NOT EXISTS left_entity___references (
+           _id_source BIGINT NOT NULL REFERENCES aspect_with_either_with_complex_types (_id),
+           _id_target BIGINT NOT NULL REFERENCES left_entity (_id),
+           property_name TEXT NOT NULL
+         );
+
          CREATE TABLE IF NOT EXISTS right_entity___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_either_with_complex_types (_id),
            _id_target BIGINT NOT NULL REFERENCES right_entity (_id),
            property_name TEXT NOT NULL
          );
-
-         CREATE TABLE IF NOT EXISTS aspect_with_either_with_complex_types (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEitherWithComplexTypes
          """ );
    }
 
@@ -385,44 +385,44 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          COMMENT ON COLUMN test_entity.entity_property IS 'This is a property for the test entity.';
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity
 
-         CREATE TABLE IF NOT EXISTS test_entity___references (
-           _id_source BIGINT NOT NULL REFERENCES aspect_with_entity (_id),
-           _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
-           property_name TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS aspect_with_entity (
            _id BIGINT NOT NULL PRIMARY KEY
          );
          COMMENT ON TABLE aspect_with_entity IS 'This is a test description';
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntity
+
+         CREATE TABLE IF NOT EXISTS test_entity___references (
+           _id_source BIGINT NOT NULL REFERENCES aspect_with_entity (_id),
+           _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
+           property_name TEXT NOT NULL
+         );
          """ );
    }
 
    @Test
    void testAspectWithEntityInstanceWithScalarListProperty() {
       assertThat( sql( TestAspect.ASPECT_WITH_ENTITY_INSTANCE_WITH_SCALAR_LIST_PROPERTY ) ).isEqualTo( """
-         CREATE TABLE IF NOT EXISTS test_entity__test_list (
-           _id_source BIGINT NOT NULL REFERENCES test_entity (_id),
-           value NUMERIC(10) NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS test_entity (
            _id BIGINT NOT NULL PRIMARY KEY,
            code SMALLINT NOT NULL
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity
 
+         CREATE TABLE IF NOT EXISTS aspect_with_entity_instance_with_scalar_list_property (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntityInstanceWithScalarListProperty
+
+         CREATE TABLE IF NOT EXISTS test_entity__test_list (
+           _id_source BIGINT NOT NULL REFERENCES test_entity (_id),
+           value NUMERIC(10) NOT NULL
+         );
+
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_entity_instance_with_scalar_list_property (_id),
            _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
            property_name TEXT NOT NULL
          );
-
-         CREATE TABLE IF NOT EXISTS aspect_with_entity_instance_with_scalar_list_property (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntityInstanceWithScalarListProperty
          """ );
    }
 
@@ -439,16 +439,16 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity
 
+         CREATE TABLE IF NOT EXISTS aspect_with_entity_list (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntityList
+
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_entity_list (_id),
            _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
            property_name TEXT NOT NULL
          );
-
-         CREATE TABLE IF NOT EXISTS aspect_with_entity_list (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntityList
          """ );
    }
 
@@ -461,28 +461,28 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#NestedEntity
 
-         CREATE TABLE IF NOT EXISTS nested_entity___references (
-           _id_source BIGINT NOT NULL REFERENCES entity (_id),
-           _id_target BIGINT NOT NULL REFERENCES nested_entity (_id),
-           property_name TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS entity (
            _id BIGINT NOT NULL PRIMARY KEY,
            code SMALLINT NOT NULL
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#Entity
 
+         CREATE TABLE IF NOT EXISTS aspect_with_entity_with_nested_entity_list_property (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntityWithNestedEntityListProperty
+
+         CREATE TABLE IF NOT EXISTS nested_entity___references (
+           _id_source BIGINT NOT NULL REFERENCES entity (_id),
+           _id_target BIGINT NOT NULL REFERENCES nested_entity (_id),
+           property_name TEXT NOT NULL
+         );
+
          CREATE TABLE IF NOT EXISTS entity___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_entity_with_nested_entity_list_property (_id),
            _id_target BIGINT NOT NULL REFERENCES entity (_id),
            property_name TEXT NOT NULL
          );
-
-         CREATE TABLE IF NOT EXISTS aspect_with_entity_with_nested_entity_list_property (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntityWithNestedEntityListProperty
          """ );
    }
 
@@ -496,32 +496,32 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity
 
+         CREATE TABLE IF NOT EXISTS aspect_with_extended_entity (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithExtendedEntity
+
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_extended_entity (_id),
            _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
            property_name TEXT NOT NULL
          );
-
-         CREATE TABLE IF NOT EXISTS aspect_with_extended_entity (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithExtendedEntity
          """ );
    }
 
    @Test
    void testAspectWithList() {
       assertThat( sql( TestAspect.ASPECT_WITH_LIST ) ).isEqualTo( """
-         CREATE TABLE IF NOT EXISTS aspect_with_list__test_property (
-           _id_source BIGINT NOT NULL REFERENCES aspect_with_list (_id),
-           value TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS aspect_with_list (
            _id BIGINT NOT NULL PRIMARY KEY
          );
          COMMENT ON TABLE aspect_with_list IS 'This is a test description';
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithList
+
+         CREATE TABLE IF NOT EXISTS aspect_with_list__test_property (
+           _id_source BIGINT NOT NULL REFERENCES aspect_with_list (_id),
+           value TEXT NOT NULL
+         );
          """ );
    }
 
@@ -538,16 +538,16 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity
 
+         CREATE TABLE IF NOT EXISTS aspect_with_multiple_entities (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntities
+
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_multiple_entities (_id),
            _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
            property_name TEXT NOT NULL
          );
-
-         CREATE TABLE IF NOT EXISTS aspect_with_multiple_entities (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntities
          """ );
    }
 
@@ -564,16 +564,16 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity
 
+         CREATE TABLE IF NOT EXISTS aspect_with_multiple_entities_and_either (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntitiesAndEither
+
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_multiple_entities_and_either (_id),
            _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
            property_name TEXT NOT NULL
          );
-
-         CREATE TABLE IF NOT EXISTS aspect_with_multiple_entities_and_either (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntitiesAndEither
          """ );
    }
 
@@ -587,24 +587,12 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#ThirdTestEntity
 
-         CREATE TABLE IF NOT EXISTS third_test_entity___references (
-           _id_source BIGINT NOT NULL REFERENCES test_entity (_id),
-           _id_target BIGINT NOT NULL REFERENCES third_test_entity (_id),
-           property_name TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS test_entity (
            _id BIGINT NOT NULL PRIMARY KEY,
            test_local_date_time TIMESTAMP NOT NULL,
            random_value TEXT NOT NULL
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity
-
-         CREATE TABLE IF NOT EXISTS test_entity___references (
-           _id_source BIGINT NOT NULL REFERENCES aspect_with_multiple_entities_on_multiple_levels (_id),
-           _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
-           property_name TEXT NOT NULL
-         );
 
          CREATE TABLE IF NOT EXISTS second_test_entity (
            _id BIGINT NOT NULL PRIMARY KEY,
@@ -613,17 +601,29 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#SecondTestEntity
 
-         CREATE TABLE IF NOT EXISTS second_test_entity___references (
-           _id_source BIGINT NOT NULL REFERENCES aspect_with_multiple_entities_on_multiple_levels (_id),
-           _id_target BIGINT NOT NULL REFERENCES second_test_entity (_id),
-           property_name TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS aspect_with_multiple_entities_on_multiple_levels (
            _id BIGINT NOT NULL PRIMARY KEY,
            test_string TEXT NOT NULL
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntitiesOnMultipleLevels
+
+         CREATE TABLE IF NOT EXISTS third_test_entity___references (
+           _id_source BIGINT NOT NULL REFERENCES test_entity (_id),
+           _id_target BIGINT NOT NULL REFERENCES third_test_entity (_id),
+           property_name TEXT NOT NULL
+         );
+
+         CREATE TABLE IF NOT EXISTS test_entity___references (
+           _id_source BIGINT NOT NULL REFERENCES aspect_with_multiple_entities_on_multiple_levels (_id),
+           _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
+           property_name TEXT NOT NULL
+         );
+
+         CREATE TABLE IF NOT EXISTS second_test_entity___references (
+           _id_source BIGINT NOT NULL REFERENCES aspect_with_multiple_entities_on_multiple_levels (_id),
+           _id_target BIGINT NOT NULL REFERENCES second_test_entity (_id),
+           property_name TEXT NOT NULL
+         );
          """ );
    }
 
@@ -640,16 +640,16 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity
 
+         CREATE TABLE IF NOT EXISTS aspect_with_multiple_entity_collections (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntityCollections
+
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_multiple_entity_collections (_id),
            _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
            property_name TEXT NOT NULL
          );
-
-         CREATE TABLE IF NOT EXISTS aspect_with_multiple_entity_collections (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntityCollections
          """ );
    }
 
@@ -663,12 +663,6 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestSecondEntity
 
-         CREATE TABLE IF NOT EXISTS test_second_entity___references (
-           _id_source BIGINT NOT NULL REFERENCES test_first_entity (_id),
-           _id_target BIGINT NOT NULL REFERENCES test_second_entity (_id),
-           property_name TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS test_first_entity (
            _id BIGINT NOT NULL PRIMARY KEY,
            test_string TEXT NOT NULL,
@@ -677,16 +671,22 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestFirstEntity
 
+         CREATE TABLE IF NOT EXISTS aspect_with_nested_entity_list (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithNestedEntityList
+
+         CREATE TABLE IF NOT EXISTS test_second_entity___references (
+           _id_source BIGINT NOT NULL REFERENCES test_first_entity (_id),
+           _id_target BIGINT NOT NULL REFERENCES test_second_entity (_id),
+           property_name TEXT NOT NULL
+         );
+
          CREATE TABLE IF NOT EXISTS test_first_entity___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_nested_entity_list (_id),
            _id_target BIGINT NOT NULL REFERENCES test_first_entity (_id),
            property_name TEXT NOT NULL
          );
-
-         CREATE TABLE IF NOT EXISTS aspect_with_nested_entity_list (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithNestedEntityList
          """ );
    }
 
@@ -700,16 +700,16 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
                );
                -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity
 
+               CREATE TABLE IF NOT EXISTS aspect_with_nested_entity_enumeration_with_not_in_payload (
+                 _id BIGINT NOT NULL PRIMARY KEY
+               );
+               -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithNestedEntityEnumerationWithNotInPayload
+
                CREATE TABLE IF NOT EXISTS test_entity___references (
                  _id_source BIGINT NOT NULL REFERENCES aspect_with_nested_entity_enumeration_with_not_in_payload (_id),
                  _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
                  property_name TEXT NOT NULL
                );
-
-               CREATE TABLE IF NOT EXISTS aspect_with_nested_entity_enumeration_with_not_in_payload (
-                 _id BIGINT NOT NULL PRIMARY KEY
-               );
-               -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithNestedEntityEnumerationWithNotInPayload
                """ );
    }
 
@@ -738,11 +738,6 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
    @Test
    void testAspectWithOptionalPropertiesWithEntity() {
       assertThat( sql( TestAspect.ASPECT_WITH_OPTIONAL_PROPERTIES_WITH_ENTITY ) ).isEqualTo( """
-         CREATE TABLE IF NOT EXISTS test_entity__test_int_list (
-           _id_source BIGINT NOT NULL REFERENCES test_entity (_id),
-           value INTEGER NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS test_entity (
            _id BIGINT NOT NULL PRIMARY KEY,
            code_property INTEGER NOT NULL,
@@ -750,18 +745,23 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity
 
-         CREATE TABLE IF NOT EXISTS test_entity___references (
-           _id_source BIGINT NOT NULL REFERENCES aspect_with_optional_properties_with_entity (_id),
-           _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
-           property_name TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS aspect_with_optional_properties_with_entity (
            _id BIGINT NOT NULL PRIMARY KEY,
            test_string TEXT NOT NULL,
            test_optional_string TEXT
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithOptionalPropertiesWithEntity
+
+         CREATE TABLE IF NOT EXISTS test_entity__test_int_list (
+           _id_source BIGINT NOT NULL REFERENCES test_entity (_id),
+           value INTEGER NOT NULL
+         );
+
+         CREATE TABLE IF NOT EXISTS test_entity___references (
+           _id_source BIGINT NOT NULL REFERENCES aspect_with_optional_properties_with_entity (_id),
+           _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
+           property_name TEXT NOT NULL
+         );
          """ );
    }
 
@@ -804,32 +804,32 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
                COMMENT ON COLUMN test_entity.random_value IS E'Test description with script: <script>alert(\\'Should not be alerted\\');</script>';
                -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity
 
+               CREATE TABLE IF NOT EXISTS aspect_with_script_tags (
+                 _id BIGINT NOT NULL PRIMARY KEY
+               );
+               -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithScriptTags
+
                CREATE TABLE IF NOT EXISTS test_entity___references (
                  _id_source BIGINT NOT NULL REFERENCES aspect_with_script_tags (_id),
                  _id_target BIGINT NOT NULL REFERENCES test_entity (_id),
                  property_name TEXT NOT NULL
                );
-
-               CREATE TABLE IF NOT EXISTS aspect_with_script_tags (
-                 _id BIGINT NOT NULL PRIMARY KEY
-               );
-               -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithScriptTags
                """ );
    }
 
    @Test
    void testAspectWithSet() {
       assertThat( sql( TestAspect.ASPECT_WITH_SET ) ).isEqualTo( """
-         CREATE TABLE IF NOT EXISTS aspect_with_set__test_property (
-           _id_source BIGINT NOT NULL REFERENCES aspect_with_set (_id),
-           value TEXT NOT NULL CONSTRAINT u_value UNIQUE
-         );
-
          CREATE TABLE IF NOT EXISTS aspect_with_set (
            _id BIGINT NOT NULL PRIMARY KEY
          );
          COMMENT ON TABLE aspect_with_set IS 'This is a test description';
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithSet
+
+         CREATE TABLE IF NOT EXISTS aspect_with_set__test_property (
+           _id_source BIGINT NOT NULL REFERENCES aspect_with_set (_id),
+           value TEXT NOT NULL CONSTRAINT u_value UNIQUE
+         );
          """ );
    }
 
@@ -895,16 +895,16 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
    @Test
    void testAspectWithSortedSet() {
       assertThat( sql( TestAspect.ASPECT_WITH_SORTED_SET ) ).isEqualTo( """
-         CREATE TABLE IF NOT EXISTS aspect_with_sorted_set__test_property (
-           _id_source BIGINT NOT NULL REFERENCES aspect_with_sorted_set (_id),
-           value TEXT NOT NULL CONSTRAINT u_value UNIQUE
-         );
-
          CREATE TABLE IF NOT EXISTS aspect_with_sorted_set (
            _id BIGINT NOT NULL PRIMARY KEY
          );
          COMMENT ON TABLE aspect_with_sorted_set IS 'This is a test description';
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithSortedSet
+
+         CREATE TABLE IF NOT EXISTS aspect_with_sorted_set__test_property (
+           _id_source BIGINT NOT NULL REFERENCES aspect_with_sorted_set (_id),
+           value TEXT NOT NULL CONSTRAINT u_value UNIQUE
+         );
          """ );
    }
 
@@ -921,17 +921,17 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          COMMENT ON COLUMN test_time_series_entity.timestamp IS 'The specific point in time when the corresponding value was recorded.';
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#TestTimeSeriesEntity
 
-         CREATE TABLE IF NOT EXISTS test_time_series_entity___references (
-           _id_source BIGINT NOT NULL REFERENCES aspect_with_time_series (_id),
-           _id_target BIGINT NOT NULL REFERENCES test_time_series_entity (_id),
-           property_name TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS aspect_with_time_series (
            _id BIGINT NOT NULL PRIMARY KEY
          );
          COMMENT ON TABLE aspect_with_time_series IS 'This is a test description';
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithTimeSeries
+
+         CREATE TABLE IF NOT EXISTS test_time_series_entity___references (
+           _id_source BIGINT NOT NULL REFERENCES aspect_with_time_series (_id),
+           _id_target BIGINT NOT NULL REFERENCES test_time_series_entity (_id),
+           property_name TEXT NOT NULL
+         );
          """ );
    }
 
@@ -944,17 +944,17 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#Id
 
-         CREATE TABLE IF NOT EXISTS id___references (
-           _id_source BIGINT NOT NULL REFERENCES aspect_with_complex_set (_id),
-           _id_target BIGINT NOT NULL REFERENCES id (_id),
-           property_name TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS aspect_with_complex_set (
            _id BIGINT NOT NULL PRIMARY KEY
          );
          COMMENT ON TABLE aspect_with_complex_set IS 'This is a test description';
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithComplexSet
+
+         CREATE TABLE IF NOT EXISTS id___references (
+           _id_source BIGINT NOT NULL REFERENCES aspect_with_complex_set (_id),
+           _id_target BIGINT NOT NULL REFERENCES id (_id),
+           property_name TEXT NOT NULL
+         );
          """ );
    }
 
@@ -1005,28 +1005,28 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#SecondLevelEntity
 
-         CREATE TABLE IF NOT EXISTS second_level_entity___references (
-           _id_source BIGINT NOT NULL REFERENCES first_level_entity (_id),
-           _id_target BIGINT NOT NULL REFERENCES second_level_entity (_id),
-           property_name TEXT NOT NULL
-         );
-
          CREATE TABLE IF NOT EXISTS first_level_entity (
            _id BIGINT NOT NULL PRIMARY KEY,
            second_level_property2 TEXT NOT NULL
          );
          -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#FirstLevelEntity
 
+         CREATE TABLE IF NOT EXISTS aspect_with_upward_transition_in_nested_entity (
+           _id BIGINT NOT NULL PRIMARY KEY
+         );
+         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithUpwardTransitionInNestedEntity
+
+         CREATE TABLE IF NOT EXISTS second_level_entity___references (
+           _id_source BIGINT NOT NULL REFERENCES first_level_entity (_id),
+           _id_target BIGINT NOT NULL REFERENCES second_level_entity (_id),
+           property_name TEXT NOT NULL
+         );
+
          CREATE TABLE IF NOT EXISTS first_level_entity___references (
            _id_source BIGINT NOT NULL REFERENCES aspect_with_upward_transition_in_nested_entity (_id),
            _id_target BIGINT NOT NULL REFERENCES first_level_entity (_id),
            property_name TEXT NOT NULL
          );
-
-         CREATE TABLE IF NOT EXISTS aspect_with_upward_transition_in_nested_entity (
-           _id BIGINT NOT NULL PRIMARY KEY
-         );
-         -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithUpwardTransitionInNestedEntity
          """ );
    }
 
