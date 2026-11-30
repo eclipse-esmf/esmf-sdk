@@ -17,6 +17,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
 import java.util.Locale;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.eclipse.esmf.aspectmodel.generator.sql.databricks.DatabricksSqlDialect;
 import org.eclipse.esmf.aspectmodel.generator.sql.databricks.DatabricksSqlGenerationConfig;
@@ -146,9 +150,31 @@ public class AspectModelSqlGeneratorTest {
 
       assertThat( artifact.language() ).isEqualTo( Locale.ENGLISH );
       assertThat( artifact.getContent() )
+            .containsSubsequence( "CREATE TABLE IF NOT EXISTS aspect_with_collection (",
+                  "CREATE TABLE IF NOT EXISTS aspect_with_collection__test_property (" )
             .contains( "CREATE TABLE IF NOT EXISTS aspect_with_collection__test_property" )
             .contains( "value TEXT NOT NULL" )
             .contains( "REFERENCES aspect_with_collection (_id)" )
             .contains( "-- x-samm-aspect-model-urn: " + aspect.urn() );
+   }
+
+   @ParameterizedTest
+   @EnumSource( value = TestAspect.class )
+   void testPostgreSqlNormalizedReferencesFollowTheirTables( final TestAspect testAspect ) {
+      final Aspect aspect = TestResources.load( testAspect ).aspect();
+      final String sql = new AspectModelSqlGenerator( aspect, SqlGenerationConfigBuilder.builder()
+            .mappingStrategy( SqlGenerationConfig.MappingStrategy.NORMALIZED )
+            .dialect( SqlGenerationConfig.Dialect.POSTGRESQL )
+            .dialectSpecificConfig( new PostgreSqlGenerationConfig() )
+            .build() ).singleResult().getContent();
+      final Matcher statements = Pattern.compile( "CREATE TABLE IF NOT EXISTS (\\w+) \\(|REFERENCES (\\w+) \\(" ).matcher( sql );
+      final Set<String> createdTables = new HashSet<>();
+      while ( statements.find() ) {
+         if ( statements.group( 1 ) != null ) {
+            createdTables.add( statements.group( 1 ) );
+         } else {
+            assertThat( createdTables ).as( "Referenced table in %s", testAspect ).contains( statements.group( 2 ) );
+         }
+      }
    }
 }

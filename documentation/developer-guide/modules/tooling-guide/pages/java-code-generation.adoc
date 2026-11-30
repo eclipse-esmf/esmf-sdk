@@ -245,6 +245,8 @@ description from the original Propery's `samm:description` attribute.
 
 In the _normalized_ mapping strategy, a separate table is created for each structure element (Aspect
 or Entity). Tables have numeric primary keys and are related to each other using relationship tables.
+Structure tables are emitted before collection and relationship tables so that referenced tables exist
+when their foreign keys are created.
 
 By following the _normalized_ mapping strategy, the SQL code generated for the example model looks
 like the following:
@@ -256,19 +258,19 @@ Databricks SQL::
 --
 [source,sql]
 ----
-CREATE TABLE IF NOT EXISTS maintenance (
-  _id BIGINT NOT NULL PRIMARY KEY -- <1>
-)
-COMMENT 'Machine maintenance information'
-TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.examples:1.0.0#Maintenance');
-
-CREATE TABLE IF NOT EXISTS service_record ( -- <2>
+CREATE TABLE IF NOT EXISTS service_record ( -- <1>
   _id BIGINT NOT NULL PRIMARY KEY,
   service_date TIMESTAMP NOT NULL COMMENT 'When was the maintenance performed',
   technician_name STRING NOT NULL COMMENT 'Who performed the maintenance',
   duration_of_deployment DECIMAL(10,0) NOT NULL COMMENT 'How long did the maintenance take'
 )
 TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.examples:1.0.0#ServiceRecord');
+
+CREATE TABLE IF NOT EXISTS maintenance (
+  _id BIGINT NOT NULL PRIMARY KEY -- <2>
+)
+COMMENT 'Machine maintenance information'
+TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.examples:1.0.0#Maintenance');
 
 CREATE TABLE IF NOT EXISTS service_record___references ( -- <3>
   _id_source BIGINT NOT NULL,
@@ -279,9 +281,9 @@ CREATE TABLE IF NOT EXISTS service_record___references ( -- <3>
 )
 ----
 
-<1> The table has an _id_ column as well as columns for scalar Properties. Properties with
+<1> A separate table is created for the `ServiceRecord` Entity.
+<2> The table has an _id_ column as well as columns for scalar Properties. Properties with
 collection Characteristics or which use Entities as data types don't appear.
-<2> A separate table is created for the `ServiceRecord` Entity.
 <3> A references table connects the source (`maintenance`) with the target (`service_record`).
 <4> Entries in the references table explicitly mention the source's property name, since multiple
 properties may refer to the same target structure. In the example, this column would always contain
@@ -292,13 +294,7 @@ PostgreSQL::
 --
 [source,sql]
 ----
-CREATE TABLE IF NOT EXISTS maintenance ( -- <1>
-  _id BIGINT NOT NULL PRIMARY KEY
-);
-COMMENT ON TABLE maintenance IS 'Machine maintenance information';
--- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.examples:1.0.0#Maintenance
-
-CREATE TABLE IF NOT EXISTS service_record ( -- <2>
+CREATE TABLE IF NOT EXISTS service_record ( -- <1>
   _id BIGINT NOT NULL PRIMARY KEY,
   service_date TIMESTAMP NOT NULL,
   technician_name TEXT NOT NULL,
@@ -309,6 +305,12 @@ COMMENT ON COLUMN service_record.technician_name IS 'Who performed the maintenan
 COMMENT ON COLUMN service_record.duration_of_deployment IS 'How long did the maintenance take';
 -- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.examples:1.0.0#ServiceRecord
 
+CREATE TABLE IF NOT EXISTS maintenance ( -- <2>
+  _id BIGINT NOT NULL PRIMARY KEY
+);
+COMMENT ON TABLE maintenance IS 'Machine maintenance information';
+-- x-samm-aspect-model-urn: urn:samm:org.eclipse.esmf.examples:1.0.0#Maintenance
+
 CREATE TABLE IF NOT EXISTS service_record___references ( -- <3>
   _id_source BIGINT NOT NULL REFERENCES maintenance (_id),
   _id_target BIGINT NOT NULL REFERENCES service_record (_id),
@@ -316,9 +318,9 @@ CREATE TABLE IF NOT EXISTS service_record___references ( -- <3>
 );
 ----
 
-<1> The table has an _id_ column as well as columns for scalar Properties. Properties with
+<1> A separate table is created for the `ServiceRecord` Entity.
+<2> The table has an _id_ column as well as columns for scalar Properties. Properties with
 collection Characteristics or which use Entities as data types don't appear.
-<2> A separate table is created for the `ServiceRecord` Entity.
 <3> A references table connects the source (`maintenance`) with the target (`service_record`).
 <4> Entries in the references table explicitly mention the source's property name, since multiple
 properties may refer to the same target structure. In the example, this column would always contain
