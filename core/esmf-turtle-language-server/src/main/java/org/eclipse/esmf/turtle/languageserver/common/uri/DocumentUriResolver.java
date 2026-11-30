@@ -15,7 +15,6 @@ package org.eclipse.esmf.turtle.languageserver.common.uri;
 
 import java.net.URI;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Optional;
 
 import org.slf4j.Logger;
