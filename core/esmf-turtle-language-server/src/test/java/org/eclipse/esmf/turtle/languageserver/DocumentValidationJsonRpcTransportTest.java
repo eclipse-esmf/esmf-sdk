@@ -63,7 +63,7 @@ class DocumentValidationJsonRpcTransportTest {
 
             final String invalidModel = validContent.replace( "samm:properties ()", "samm:properties ( :Transport )" );
             textDocuments.didChange( new DidChangeTextDocumentParams( new VersionedTextDocumentIdentifier( uri, 2 ),
-                    List.of( new TextDocumentContentChangeEvent( invalidModel ) ) ) );
+                  List.of( new TextDocumentContentChangeEvent( invalidModel ) ) ) );
             assertValidationStatus( client, 2, uri, "validation_failed" );
             textDocuments.didClose( new DidCloseTextDocumentParams( new TextDocumentIdentifier( uri ) ) );
          } );
