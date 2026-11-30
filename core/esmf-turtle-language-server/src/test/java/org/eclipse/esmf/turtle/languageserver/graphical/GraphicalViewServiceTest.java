@@ -66,7 +66,7 @@ class GraphicalViewServiceTest {
       documents.put( uri, new Document( uri, "not valid Turtle" ) );
       try ( final GraphicalViewService service = service( documents ) ) {
          assertThat( service.render( new GraphicalViewRenderParams( uri ) ).get( 10, TimeUnit.SECONDS ).warnings() )
-               .containsExactly( GraphicalViewRenderWarning.UNRESOLVABLE );
+               .containsExactly( GraphicalViewRenderWarning.UNRESOLVABLE.wireValue() );
 
          documents.remove( uri );
          final GraphicalViewResolveTargetResult resolved = service.resolveTarget( new GraphicalViewResolveTargetParams( uri,
@@ -83,9 +83,9 @@ class GraphicalViewServiceTest {
       final String missingUri = directory.resolve( "missing.ttl" ).toUri().toString();
       try ( final GraphicalViewService service = service( Map.of() ) ) {
          assertThat( service.render( new GraphicalViewRenderParams( "https://example/model.ttl" ) ).get().warnings() )
-               .containsExactly( GraphicalViewRenderWarning.UNSUPPORTED_URI );
+               .containsExactly( GraphicalViewRenderWarning.UNSUPPORTED_URI.wireValue() );
          assertThat( service.render( new GraphicalViewRenderParams( missingUri ) ).get().warnings() )
-               .containsExactly( GraphicalViewRenderWarning.MISSING_DOCUMENT );
+               .containsExactly( GraphicalViewRenderWarning.MISSING_DOCUMENT.wireValue() );
          assertThat( service.resolveTarget( new GraphicalViewResolveTargetParams( missingUri, "bad" ) )
                .get().warning() ).isEqualTo( GraphicalViewResolveTargetWarning.UNRESOLVABLE.wireValue() );
          assertThat( service.resolveTarget( new GraphicalViewResolveTargetParams( "https://example/model.ttl",

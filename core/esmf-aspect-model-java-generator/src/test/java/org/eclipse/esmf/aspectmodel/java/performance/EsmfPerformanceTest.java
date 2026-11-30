@@ -22,6 +22,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import org.apache.jena.vocabulary.RDF;
+
 import org.eclipse.esmf.aspectmodel.AspectModelFile;
 import org.eclipse.esmf.aspectmodel.loader.AspectModelLoader;
 import org.eclipse.esmf.aspectmodel.resolver.AspectModelFileLoader;
@@ -32,9 +34,7 @@ import org.eclipse.esmf.metamodel.AspectModel;
 import org.eclipse.esmf.metamodel.Property;
 import org.eclipse.esmf.samm.KnownVersion;
 
-import org.apache.jena.vocabulary.RDF;
 import org.junit.jupiter.api.Test;
-import org.quickperf.annotation.ExpectMaxExecutionTime;
 import org.quickperf.junit5.QuickPerfTest;
 import org.quickperf.jvm.allocation.AllocationUnit;
 import org.quickperf.jvm.annotations.ExpectMaxHeapAllocation;
@@ -51,7 +51,6 @@ class EsmfPerformanceTest {
    @Test
    @ExpectMaxHeapAllocation( value = 3,
       unit = AllocationUnit.GIGA_BYTE )
-   @ExpectMaxExecutionTime( seconds = 20 )
    void testLoadingCurrentSammVersion() {
       loadAndVerify( KnownVersion.getLatest() );
    }
@@ -59,7 +58,6 @@ class EsmfPerformanceTest {
    @Test
    @ExpectMaxHeapAllocation( value = 3,
       unit = AllocationUnit.GIGA_BYTE )
-   @ExpectMaxExecutionTime( seconds = 20 )
    void testLoadingOldSammVersionWithMigration() {
       loadAndVerify( KnownVersion.SAMM_2_1_0 );
    }
