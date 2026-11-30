@@ -58,6 +58,12 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          COMMENT 'This is a test entity'
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#ExtendingTestEntity');
 
+         CREATE TABLE IF NOT EXISTS aspect_with_abstract_entity (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         COMMENT 'This is a test description'
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithAbstractEntity');
+
          CREATE TABLE IF NOT EXISTS extending_test_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -65,12 +71,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_abstract_entity(_id),
            FOREIGN KEY (_id_target) REFERENCES extending_test_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_abstract_entity (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         COMMENT 'This is a test description'
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithAbstractEntity');
          """ );
    }
 
@@ -89,17 +89,17 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
    @Test
    void testAspectWithCollection() {
       assertThat( sql( TestAspect.ASPECT_WITH_COLLECTION ) ).isEqualTo( """
-         CREATE TABLE IF NOT EXISTS aspect_with_collection__test_property (
-           _id_source BIGINT NOT NULL,
-           value STRING NOT NULL,
-           FOREIGN KEY (_id_source) REFERENCES aspect_with_collection(_id)
-         )
-
          CREATE TABLE IF NOT EXISTS aspect_with_collection (
            _id BIGINT NOT NULL PRIMARY KEY
          )
          COMMENT 'This is a test description'
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithCollection');
+
+         CREATE TABLE IF NOT EXISTS aspect_with_collection__test_property (
+           _id_source BIGINT NOT NULL,
+           value STRING NOT NULL,
+           FOREIGN KEY (_id_source) REFERENCES aspect_with_collection(_id)
+         )
          """ );
    }
 
@@ -107,6 +107,11 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
    void testAspectWithCollectionsWithElementCharacteristicAndSimpleDataType() {
       assertThat( sql( TestAspect.ASPECT_WITH_COLLECTIONS_WITH_ELEMENT_CHARACTERISTIC_AND_SIMPLE_DATA_TYPE ) ).isEqualTo(
             """
+               CREATE TABLE IF NOT EXISTS aspect_with_collections_with_element_characteristic_and_simple_data_type (
+                 _id BIGINT NOT NULL PRIMARY KEY
+               )
+               TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithCollectionsWithElementCharacteristicAndSimpleDataType');
+
                CREATE TABLE IF NOT EXISTS aspect_with_collections_with_element_characteristic_and_simple_data_type__test_property (
                  _id_source BIGINT NOT NULL,
                  value STRING NOT NULL,
@@ -118,11 +123,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
                  value STRING NOT NULL,
                  FOREIGN KEY (_id_source) REFERENCES aspect_with_collections_with_element_characteristic_and_simple_data_type(_id)
                )
-
-               CREATE TABLE IF NOT EXISTS aspect_with_collections_with_element_characteristic_and_simple_data_type (
-                 _id BIGINT NOT NULL PRIMARY KEY
-               )
-               TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithCollectionsWithElementCharacteristicAndSimpleDataType');
                """ );
    }
 
@@ -135,6 +135,11 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity');
 
+         CREATE TABLE IF NOT EXISTS aspect_with_collection_and_element_characteristic (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithCollectionAndElementCharacteristic');
+
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -142,11 +147,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_collection_and_element_characteristic(_id),
            FOREIGN KEY (_id_target) REFERENCES test_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_collection_and_element_characteristic (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithCollectionAndElementCharacteristic');
          """ );
    }
 
@@ -154,32 +154,52 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
    void testAspectWithCollectionOfSimpleType() {
       assertThat( sql( TestAspect.ASPECT_WITH_COLLECTION_OF_SIMPLE_TYPE ) ).isEqualTo(
             """
+               CREATE TABLE IF NOT EXISTS aspect_with_collection_of_simple_type (
+                 _id BIGINT NOT NULL PRIMARY KEY
+               )
+               TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithCollectionOfSimpleType');
+
                CREATE TABLE IF NOT EXISTS aspect_with_collection_of_simple_type__test_list (
                  _id_source BIGINT NOT NULL,
                  value INT NOT NULL,
                  FOREIGN KEY (_id_source) REFERENCES aspect_with_collection_of_simple_type(_id)
                )
-
-               CREATE TABLE IF NOT EXISTS aspect_with_collection_of_simple_type (
-                 _id BIGINT NOT NULL PRIMARY KEY
-               )
-               TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithCollectionOfSimpleType');
                """ );
    }
 
    @Test
    void testAspectWithComplexCollectionEnum() {
       assertThat( sql( TestAspect.ASPECT_WITH_COMPLEX_COLLECTION_ENUM ) ).isEqualTo( """
+         CREATE TABLE IF NOT EXISTS my_entity_one (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityOne');
+
+         CREATE TABLE IF NOT EXISTS my_entity_two (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityTwo');
+
+         CREATE TABLE IF NOT EXISTS my_entity_three (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityThree');
+
+         CREATE TABLE IF NOT EXISTS my_entity_four (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityFour');
+
+         CREATE TABLE IF NOT EXISTS aspect_with_complex_collection_enum (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithComplexCollectionEnum');
+
          CREATE TABLE IF NOT EXISTS my_entity_one__entity_property_one (
            _id_source BIGINT NOT NULL,
            value STRING NOT NULL,
            FOREIGN KEY (_id_source) REFERENCES my_entity_one(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS my_entity_one (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityOne');
 
          CREATE TABLE IF NOT EXISTS my_entity_one___references (
            _id_source BIGINT NOT NULL,
@@ -196,11 +216,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            CONSTRAINT u_value UNIQUE (value)
          )
 
-         CREATE TABLE IF NOT EXISTS my_entity_two (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityTwo');
-
          CREATE TABLE IF NOT EXISTS my_entity_two___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -216,11 +231,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            CONSTRAINT u_value UNIQUE (value)
          )
 
-         CREATE TABLE IF NOT EXISTS my_entity_three (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityThree');
-
          CREATE TABLE IF NOT EXISTS my_entity_three___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -235,11 +245,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES my_entity_four(_id)
          )
 
-         CREATE TABLE IF NOT EXISTS my_entity_four (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityFour');
-
          CREATE TABLE IF NOT EXISTS my_entity_four___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -247,11 +252,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_complex_collection_enum(_id),
            FOREIGN KEY (_id_target) REFERENCES my_entity_four(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_complex_collection_enum (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithComplexCollectionEnum');
          """ );
    }
 
@@ -264,6 +264,16 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityTwo');
 
+         CREATE TABLE IF NOT EXISTS my_entity_one (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityOne');
+
+         CREATE TABLE IF NOT EXISTS aspect_with_complex_entity_collection_enum (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithComplexEntityCollectionEnum');
+
          CREATE TABLE IF NOT EXISTS my_entity_two___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -272,11 +282,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_target) REFERENCES my_entity_two(_id)
          )
 
-         CREATE TABLE IF NOT EXISTS my_entity_one (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#MyEntityOne');
-
          CREATE TABLE IF NOT EXISTS my_entity_one___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -284,11 +289,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_complex_entity_collection_enum(_id),
            FOREIGN KEY (_id_target) REFERENCES my_entity_one(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_complex_entity_collection_enum (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithComplexEntityCollectionEnum');
          """ );
    }
 
@@ -303,6 +303,12 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          COMMENT 'Possible values for the evaluation of a process'
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#EvaluationResult');
 
+         CREATE TABLE IF NOT EXISTS aspect_with_complex_enum_incl_optional (
+           _id BIGINT NOT NULL PRIMARY KEY,
+           simple_result STRING NOT NULL
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithComplexEnumInclOptional');
+
          CREATE TABLE IF NOT EXISTS evaluation_result___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -310,12 +316,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_complex_enum_incl_optional(_id),
            FOREIGN KEY (_id_target) REFERENCES evaluation_result(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_complex_enum_incl_optional (
-           _id BIGINT NOT NULL PRIMARY KEY,
-           simple_result STRING NOT NULL
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithComplexEnumInclOptional');
          """ );
    }
 
@@ -353,6 +353,17 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#LeftEntity');
 
+         CREATE TABLE IF NOT EXISTS right_entity (
+           _id BIGINT NOT NULL PRIMARY KEY,
+           error STRING NOT NULL COMMENT 'Right Type Characteristic'
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#RightEntity');
+
+         CREATE TABLE IF NOT EXISTS aspect_with_either_with_complex_types (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEitherWithComplexTypes');
+
          CREATE TABLE IF NOT EXISTS left_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -361,12 +372,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_target) REFERENCES left_entity(_id)
          )
 
-         CREATE TABLE IF NOT EXISTS right_entity (
-           _id BIGINT NOT NULL PRIMARY KEY,
-           error STRING NOT NULL COMMENT 'Right Type Characteristic'
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#RightEntity');
-
          CREATE TABLE IF NOT EXISTS right_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -374,11 +379,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_either_with_complex_types(_id),
            FOREIGN KEY (_id_target) REFERENCES right_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_either_with_complex_types (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEitherWithComplexTypes');
          """ );
    }
 
@@ -408,6 +408,12 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          COMMENT 'This is a test entity'
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity');
 
+         CREATE TABLE IF NOT EXISTS aspect_with_entity (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         COMMENT 'This is a test description'
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntity');
+
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -415,29 +421,28 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_entity(_id),
            FOREIGN KEY (_id_target) REFERENCES test_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_entity (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         COMMENT 'This is a test description'
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntity');
          """ );
    }
 
    @Test
    void testAspectWithEntityInstanceWithScalarListProperty() {
       assertThat( sql( TestAspect.ASPECT_WITH_ENTITY_INSTANCE_WITH_SCALAR_LIST_PROPERTY ) ).isEqualTo( """
-         CREATE TABLE IF NOT EXISTS test_entity__test_list (
-           _id_source BIGINT NOT NULL,
-           value DECIMAL(10) NOT NULL,
-           FOREIGN KEY (_id_source) REFERENCES test_entity(_id)
-         )
-
          CREATE TABLE IF NOT EXISTS test_entity (
            _id BIGINT NOT NULL PRIMARY KEY,
            code SMALLINT NOT NULL
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity');
+
+         CREATE TABLE IF NOT EXISTS aspect_with_entity_instance_with_scalar_list_property (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntityInstanceWithScalarListProperty');
+
+         CREATE TABLE IF NOT EXISTS test_entity__test_list (
+           _id_source BIGINT NOT NULL,
+           value DECIMAL(10) NOT NULL,
+           FOREIGN KEY (_id_source) REFERENCES test_entity(_id)
+         )
 
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL,
@@ -446,11 +451,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_entity_instance_with_scalar_list_property(_id),
            FOREIGN KEY (_id_target) REFERENCES test_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_entity_instance_with_scalar_list_property (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntityInstanceWithScalarListProperty');
          """ );
    }
 
@@ -467,6 +467,11 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity');
 
+         CREATE TABLE IF NOT EXISTS aspect_with_entity_list (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntityList');
+
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -474,11 +479,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_entity_list(_id),
            FOREIGN KEY (_id_target) REFERENCES test_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_entity_list (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntityList');
          """ );
    }
 
@@ -491,6 +491,17 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#NestedEntity');
 
+         CREATE TABLE IF NOT EXISTS entity (
+           _id BIGINT NOT NULL PRIMARY KEY,
+           code SMALLINT NOT NULL
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#Entity');
+
+         CREATE TABLE IF NOT EXISTS aspect_with_entity_with_nested_entity_list_property (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntityWithNestedEntityListProperty');
+
          CREATE TABLE IF NOT EXISTS nested_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -499,12 +510,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_target) REFERENCES nested_entity(_id)
          )
 
-         CREATE TABLE IF NOT EXISTS entity (
-           _id BIGINT NOT NULL PRIMARY KEY,
-           code SMALLINT NOT NULL
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#Entity');
-
          CREATE TABLE IF NOT EXISTS entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -512,11 +517,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_entity_with_nested_entity_list_property(_id),
            FOREIGN KEY (_id_target) REFERENCES entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_entity_with_nested_entity_list_property (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithEntityWithNestedEntityListProperty');
          """ );
    }
 
@@ -530,6 +530,11 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity');
 
+         CREATE TABLE IF NOT EXISTS aspect_with_extended_entity (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithExtendedEntity');
+
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -537,28 +542,23 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_extended_entity(_id),
            FOREIGN KEY (_id_target) REFERENCES test_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_extended_entity (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithExtendedEntity');
          """ );
    }
 
    @Test
    void testAspectWithList() {
       assertThat( sql( TestAspect.ASPECT_WITH_LIST ) ).isEqualTo( """
-         CREATE TABLE IF NOT EXISTS aspect_with_list__test_property (
-           _id_source BIGINT NOT NULL,
-           value STRING NOT NULL,
-           FOREIGN KEY (_id_source) REFERENCES aspect_with_list(_id)
-         )
-
          CREATE TABLE IF NOT EXISTS aspect_with_list (
            _id BIGINT NOT NULL PRIMARY KEY
          )
          COMMENT 'This is a test description'
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithList');
+
+         CREATE TABLE IF NOT EXISTS aspect_with_list__test_property (
+           _id_source BIGINT NOT NULL,
+           value STRING NOT NULL,
+           FOREIGN KEY (_id_source) REFERENCES aspect_with_list(_id)
+         )
          """ );
    }
 
@@ -575,6 +575,11 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity');
 
+         CREATE TABLE IF NOT EXISTS aspect_with_multiple_entities (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntities');
+
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -582,11 +587,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_multiple_entities(_id),
            FOREIGN KEY (_id_target) REFERENCES test_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_multiple_entities (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntities');
          """ );
    }
 
@@ -603,6 +603,11 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity');
 
+         CREATE TABLE IF NOT EXISTS aspect_with_multiple_entities_and_either (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntitiesAndEither');
+
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -610,11 +615,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_multiple_entities_and_either(_id),
            FOREIGN KEY (_id_target) REFERENCES test_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_multiple_entities_and_either (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntitiesAndEither');
          """ );
    }
 
@@ -628,6 +628,26 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#ThirdTestEntity');
 
+         CREATE TABLE IF NOT EXISTS test_entity (
+           _id BIGINT NOT NULL PRIMARY KEY,
+           test_local_date_time TIMESTAMP NOT NULL,
+           random_value STRING NOT NULL
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity');
+
+         CREATE TABLE IF NOT EXISTS second_test_entity (
+           _id BIGINT NOT NULL PRIMARY KEY,
+           test_int INT NOT NULL,
+           test_float FLOAT NOT NULL
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#SecondTestEntity');
+
+         CREATE TABLE IF NOT EXISTS aspect_with_multiple_entities_on_multiple_levels (
+           _id BIGINT NOT NULL PRIMARY KEY,
+           test_string STRING NOT NULL
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntitiesOnMultipleLevels');
+
          CREATE TABLE IF NOT EXISTS third_test_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -635,13 +655,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES test_entity(_id),
            FOREIGN KEY (_id_target) REFERENCES third_test_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS test_entity (
-           _id BIGINT NOT NULL PRIMARY KEY,
-           test_local_date_time TIMESTAMP NOT NULL,
-           random_value STRING NOT NULL
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity');
 
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL,
@@ -651,13 +664,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_target) REFERENCES test_entity(_id)
          )
 
-         CREATE TABLE IF NOT EXISTS second_test_entity (
-           _id BIGINT NOT NULL PRIMARY KEY,
-           test_int INT NOT NULL,
-           test_float FLOAT NOT NULL
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#SecondTestEntity');
-
          CREATE TABLE IF NOT EXISTS second_test_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -665,12 +671,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_multiple_entities_on_multiple_levels(_id),
            FOREIGN KEY (_id_target) REFERENCES second_test_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_multiple_entities_on_multiple_levels (
-           _id BIGINT NOT NULL PRIMARY KEY,
-           test_string STRING NOT NULL
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntitiesOnMultipleLevels');
          """ );
    }
 
@@ -687,6 +687,11 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity');
 
+         CREATE TABLE IF NOT EXISTS aspect_with_multiple_entity_collections (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntityCollections');
+
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -694,11 +699,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_multiple_entity_collections(_id),
            FOREIGN KEY (_id_target) REFERENCES test_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_multiple_entity_collections (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithMultipleEntityCollections');
          """ );
    }
 
@@ -712,14 +712,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestSecondEntity');
 
-         CREATE TABLE IF NOT EXISTS test_second_entity___references (
-           _id_source BIGINT NOT NULL,
-           _id_target BIGINT NOT NULL,
-           property_name STRING NOT NULL,
-           FOREIGN KEY (_id_source) REFERENCES test_first_entity(_id),
-           FOREIGN KEY (_id_target) REFERENCES test_second_entity(_id)
-         )
-
          CREATE TABLE IF NOT EXISTS test_first_entity (
            _id BIGINT NOT NULL PRIMARY KEY,
            test_string STRING NOT NULL,
@@ -728,6 +720,19 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestFirstEntity');
 
+         CREATE TABLE IF NOT EXISTS aspect_with_nested_entity_list (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithNestedEntityList');
+
+         CREATE TABLE IF NOT EXISTS test_second_entity___references (
+           _id_source BIGINT NOT NULL,
+           _id_target BIGINT NOT NULL,
+           property_name STRING NOT NULL,
+           FOREIGN KEY (_id_source) REFERENCES test_first_entity(_id),
+           FOREIGN KEY (_id_target) REFERENCES test_second_entity(_id)
+         )
+
          CREATE TABLE IF NOT EXISTS test_first_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -735,11 +740,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_nested_entity_list(_id),
            FOREIGN KEY (_id_target) REFERENCES test_first_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_nested_entity_list (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithNestedEntityList');
          """ );
    }
 
@@ -753,6 +753,11 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
                )
                TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity');
 
+               CREATE TABLE IF NOT EXISTS aspect_with_nested_entity_enumeration_with_not_in_payload (
+                 _id BIGINT NOT NULL PRIMARY KEY
+               )
+               TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithNestedEntityEnumerationWithNotInPayload');
+
                CREATE TABLE IF NOT EXISTS test_entity___references (
                  _id_source BIGINT NOT NULL,
                  _id_target BIGINT NOT NULL,
@@ -760,11 +765,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
                  FOREIGN KEY (_id_source) REFERENCES aspect_with_nested_entity_enumeration_with_not_in_payload(_id),
                  FOREIGN KEY (_id_target) REFERENCES test_entity(_id)
                )
-
-               CREATE TABLE IF NOT EXISTS aspect_with_nested_entity_enumeration_with_not_in_payload (
-                 _id BIGINT NOT NULL PRIMARY KEY
-               )
-               TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithNestedEntityEnumerationWithNotInPayload');
                """ );
    }
 
@@ -793,18 +793,25 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
    @Test
    void testAspectWithOptionalPropertiesWithEntity() {
       assertThat( sql( TestAspect.ASPECT_WITH_OPTIONAL_PROPERTIES_WITH_ENTITY ) ).isEqualTo( """
-         CREATE TABLE IF NOT EXISTS test_entity__test_int_list (
-           _id_source BIGINT NOT NULL,
-           value INT NOT NULL,
-           FOREIGN KEY (_id_source) REFERENCES test_entity(_id)
-         )
-
          CREATE TABLE IF NOT EXISTS test_entity (
            _id BIGINT NOT NULL PRIMARY KEY,
            code_property INT NOT NULL,
            test_second_string STRING NOT NULL
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity');
+
+         CREATE TABLE IF NOT EXISTS aspect_with_optional_properties_with_entity (
+           _id BIGINT NOT NULL PRIMARY KEY,
+           test_string STRING NOT NULL,
+           test_optional_string STRING
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithOptionalPropertiesWithEntity');
+
+         CREATE TABLE IF NOT EXISTS test_entity__test_int_list (
+           _id_source BIGINT NOT NULL,
+           value INT NOT NULL,
+           FOREIGN KEY (_id_source) REFERENCES test_entity(_id)
+         )
 
          CREATE TABLE IF NOT EXISTS test_entity___references (
            _id_source BIGINT NOT NULL,
@@ -813,13 +820,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_optional_properties_with_entity(_id),
            FOREIGN KEY (_id_target) REFERENCES test_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_optional_properties_with_entity (
-           _id BIGINT NOT NULL PRIMARY KEY,
-           test_string STRING NOT NULL,
-           test_optional_string STRING
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithOptionalPropertiesWithEntity');
          """ );
    }
 
@@ -857,6 +857,11 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
                COMMENT 'Test description with script: <script>alert(\\'Should not be alerted\\');</script>'
                TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestEntity');
 
+               CREATE TABLE IF NOT EXISTS aspect_with_script_tags (
+                 _id BIGINT NOT NULL PRIMARY KEY
+               )
+               TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithScriptTags');
+
                CREATE TABLE IF NOT EXISTS test_entity___references (
                  _id_source BIGINT NOT NULL,
                  _id_target BIGINT NOT NULL,
@@ -864,29 +869,24 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
                  FOREIGN KEY (_id_source) REFERENCES aspect_with_script_tags(_id),
                  FOREIGN KEY (_id_target) REFERENCES test_entity(_id)
                )
-
-               CREATE TABLE IF NOT EXISTS aspect_with_script_tags (
-                 _id BIGINT NOT NULL PRIMARY KEY
-               )
-               TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithScriptTags');
                """ );
    }
 
    @Test
    void testAspectWithSet() {
       assertThat( sql( TestAspect.ASPECT_WITH_SET ) ).isEqualTo( """
+         CREATE TABLE IF NOT EXISTS aspect_with_set (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         COMMENT 'This is a test description'
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithSet');
+
          CREATE TABLE IF NOT EXISTS aspect_with_set__test_property (
            _id_source BIGINT NOT NULL,
            value STRING NOT NULL,
            FOREIGN KEY (_id_source) REFERENCES aspect_with_set(_id),
            CONSTRAINT u_value UNIQUE (value)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_set (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         COMMENT 'This is a test description'
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithSet');
          """ );
    }
 
@@ -952,18 +952,18 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
    @Test
    void testAspectWithSortedSet() {
       assertThat( sql( TestAspect.ASPECT_WITH_SORTED_SET ) ).isEqualTo( """
+         CREATE TABLE IF NOT EXISTS aspect_with_sorted_set (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         COMMENT 'This is a test description'
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithSortedSet');
+
          CREATE TABLE IF NOT EXISTS aspect_with_sorted_set__test_property (
            _id_source BIGINT NOT NULL,
            value STRING NOT NULL,
            FOREIGN KEY (_id_source) REFERENCES aspect_with_sorted_set(_id),
            CONSTRAINT u_value UNIQUE (value)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_sorted_set (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         COMMENT 'This is a test description'
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithSortedSet');
          """ );
    }
 
@@ -978,6 +978,12 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          COMMENT 'This is a test time series entity.'
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#TestTimeSeriesEntity');
 
+         CREATE TABLE IF NOT EXISTS aspect_with_time_series (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         COMMENT 'This is a test description'
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithTimeSeries');
+
          CREATE TABLE IF NOT EXISTS test_time_series_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -985,12 +991,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_time_series(_id),
            FOREIGN KEY (_id_target) REFERENCES test_time_series_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_time_series (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         COMMENT 'This is a test description'
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithTimeSeries');
          """ );
    }
 
@@ -1003,6 +1003,12 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#Id');
 
+         CREATE TABLE IF NOT EXISTS aspect_with_complex_set (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         COMMENT 'This is a test description'
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithComplexSet');
+
          CREATE TABLE IF NOT EXISTS id___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -1010,12 +1016,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_complex_set(_id),
            FOREIGN KEY (_id_target) REFERENCES id(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_complex_set (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         COMMENT 'This is a test description'
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithComplexSet');
          """ );
    }
 
@@ -1064,6 +1064,17 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
          )
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#SecondLevelEntity');
 
+         CREATE TABLE IF NOT EXISTS first_level_entity (
+           _id BIGINT NOT NULL PRIMARY KEY,
+           second_level_property2 STRING NOT NULL
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#FirstLevelEntity');
+
+         CREATE TABLE IF NOT EXISTS aspect_with_upward_transition_in_nested_entity (
+           _id BIGINT NOT NULL PRIMARY KEY
+         )
+         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithUpwardTransitionInNestedEntity');
+
          CREATE TABLE IF NOT EXISTS second_level_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -1072,12 +1083,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_target) REFERENCES second_level_entity(_id)
          )
 
-         CREATE TABLE IF NOT EXISTS first_level_entity (
-           _id BIGINT NOT NULL PRIMARY KEY,
-           second_level_property2 STRING NOT NULL
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#FirstLevelEntity');
-
          CREATE TABLE IF NOT EXISTS first_level_entity___references (
            _id_source BIGINT NOT NULL,
            _id_target BIGINT NOT NULL,
@@ -1085,11 +1090,6 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
            FOREIGN KEY (_id_source) REFERENCES aspect_with_upward_transition_in_nested_entity(_id),
            FOREIGN KEY (_id_target) REFERENCES first_level_entity(_id)
          )
-
-         CREATE TABLE IF NOT EXISTS aspect_with_upward_transition_in_nested_entity (
-           _id BIGINT NOT NULL PRIMARY KEY
-         )
-         TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithUpwardTransitionInNestedEntity');
          """ );
    }
 
