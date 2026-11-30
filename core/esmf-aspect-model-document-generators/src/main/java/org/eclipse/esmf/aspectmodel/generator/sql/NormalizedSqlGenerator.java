@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.jena.vocabulary.XSD;
@@ -270,7 +271,14 @@ public class NormalizedSqlGenerator<
    public SqlArtifact apply( final Aspect aspect ) {
       final Context<D, C, T, X> context = NormalizedSqlGeneratorContextBuilder.<D, C, T, X>builder().build();
       aspect.accept( this, context );
-      final List<T> tables = context.tables().stream().toList();
+      // Relationship and collection tables reference structure tables, including in recursive models.
+      // Emit all structure tables first so their foreign keys can be resolved when the script is
+      // executed.
+      final Set<String> structureTableNames = context.visitedStructureElements().stream().map( this::tableName )
+            .collect( Collectors.toSet() );
+      final List<T> tables = Stream.concat(
+            context.tables().stream().filter( table -> structureTableNames.contains( table.name() ) ),
+            context.tables().stream().filter( table -> !structureTableNames.contains( table.name() ) ) ).toList();
       return new SqlArtifact( aspect.getName() + ".sql", tables, config, sqlDialect );
    }
 }
