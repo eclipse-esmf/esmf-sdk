@@ -20,16 +20,22 @@ import static org.eclipse.esmf.turtle.languageserver.JsonRpcTransportTestSupport
 import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.concurrent.TimeUnit;
 
 import org.eclipse.esmf.turtle.languageserver.lsp.text.TurtleTextDocumentService;
 
+import org.eclipse.lsp4j.DidChangeTextDocumentParams;
 import org.eclipse.lsp4j.DidCloseTextDocumentParams;
 import org.eclipse.lsp4j.DidOpenTextDocumentParams;
+import org.eclipse.lsp4j.TextDocumentContentChangeEvent;
 import org.eclipse.lsp4j.TextDocumentIdentifier;
 import org.eclipse.lsp4j.TextDocumentItem;
+import org.eclipse.lsp4j.VersionedTextDocumentIdentifier;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import tools.jackson.databind.JsonNode;
 
@@ -48,6 +54,37 @@ class DocumentValidationJsonRpcTransportTest {
          assertValidationStatus( client, 1, validUri, "validation_successful" );
          assertValidationStatus( client, 2, invalidUri, "validation_failed" );
       } );
+   }
+
+   @ParameterizedTest
+   @ValueSource( strings = { "untitled:Untitled-1", "file:///model.ttl?revision=1", "file:///model.ttl#view" } )
+   void validatesEditsToDocumentsWithoutLocalPaths( final String uri ) throws Exception {
+      final String validContent = """
+         @prefix : <urn:samm:example.transport:1.0.0#> .
+         @prefix samm: <urn:samm:org.eclipse.esmf.samm:meta-model:2.2.0#> .
+
+         :Transport a samm:Aspect ;
+            samm:description "Transport aspect."@en ;
+            samm:see <https://example.test/reference> ;
+            samm:properties () ;
+            samm:operations () .
+         """;
+      final TurtleLanguageServer server = new TurtleLanguageServer();
+      final TurtleTextDocumentService textDocuments = (TurtleTextDocumentService) server.getTextDocumentService();
+      try {
+         withConnection( server, client -> {
+            textDocuments.didOpen( new DidOpenTextDocumentParams( new TextDocumentItem( uri, "turtle", 1, validContent ) ) );
+            assertValidationStatus( client, 1, uri, "validation_successful" );
+
+            final String invalidModel = validContent.replace( "samm:properties ()", "samm:properties ( :Transport )" );
+            textDocuments.didChange( new DidChangeTextDocumentParams( new VersionedTextDocumentIdentifier( uri, 2 ),
+                  List.of( new TextDocumentContentChangeEvent( invalidModel ) ) ) );
+            assertValidationStatus( client, 2, uri, "validation_failed" );
+            textDocuments.didClose( new DidCloseTextDocumentParams( new TextDocumentIdentifier( uri ) ) );
+         } );
+      } finally {
+         server.shutdown().get( 5, TimeUnit.SECONDS );
+      }
    }
 
    @Test

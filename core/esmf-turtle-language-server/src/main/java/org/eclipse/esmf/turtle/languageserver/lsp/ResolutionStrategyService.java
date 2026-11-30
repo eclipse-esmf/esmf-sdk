@@ -21,6 +21,7 @@ import org.eclipse.esmf.aspectmodel.resolver.github.GithubModelSourceConfig;
 import org.eclipse.esmf.aspectmodel.service.ExtensionService;
 import org.eclipse.esmf.turtle.languageserver.aspect.MetaModelStrategy;
 import org.eclipse.esmf.turtle.languageserver.aspect.navigation.GithubMaterializingStrategy;
+import org.eclipse.esmf.turtle.languageserver.common.uri.DocumentUriResolver;
 import org.eclipse.esmf.turtle.languageserver.lsp.config.GithubResolutionConfiguration;
 import org.eclipse.esmf.turtle.languageserver.lsp.config.LspModelResolutionConfigurationParser;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.ParsedDocument;
@@ -45,14 +46,14 @@ public class ResolutionStrategyService {
    }
 
    public ResolutionStrategy buildResolutionStrategyForDocument( final ParsedDocument parsedDocument ) {
-      final Path openFilePath = Path.of( parsedDocument.getUri() );
-      final FileSystemStrategy structuredStrategy = new FileSystemStrategy(
-            new StructuredModelsRoot( openFilePath.getParent().getParent().getParent() ) );
-      final FileSystemStrategy flatStrategy = new FileSystemStrategy( new FlatModelsRoot( openFilePath.getParent() ) );
-
       final List<ResolutionStrategy> strategies = new ArrayList<>();
-      strategies.add( structuredStrategy );
-      strategies.add( flatStrategy );
+      DocumentUriResolver.localFilePath( parsedDocument.getUri() ).map( Path::getParent ).ifPresent( documentDirectory -> {
+         final Path namespaceDirectory = documentDirectory.getParent();
+         if ( namespaceDirectory != null && namespaceDirectory.getParent() != null ) {
+            strategies.add( new FileSystemStrategy( new StructuredModelsRoot( namespaceDirectory.getParent() ) ) );
+         }
+         strategies.add( new FileSystemStrategy( new FlatModelsRoot( documentDirectory ) ) );
+      } );
       strategies.add( metaModelStrategy );
       strategies.addAll( ExtensionService.getResolutionStrategies() );
       for ( final GithubModelSourceConfig repository : githubConfiguration.repositories() ) {

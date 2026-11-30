@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.eclipse.esmf.aspectmodel.resolver.exceptions.ModelResolutionException;
+import org.eclipse.esmf.turtle.languageserver.common.uri.DocumentUriResolver;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -42,12 +43,10 @@ public final class ExternalModelFileCache {
    }
 
    public static boolean isCachedModelUri( final URI uri ) {
-      try {
-         final Path parent = Path.of( uri ).getParent();
-         return parent != null && parent.toAbsolutePath().equals( CACHE_DIR.toAbsolutePath() );
-      } catch ( final IllegalArgumentException _ ) {
-         return false;
-      }
+      return DocumentUriResolver.localFilePath( uri )
+            .map( Path::getParent )
+            .map( parent -> parent.toAbsolutePath().equals( CACHE_DIR.toAbsolutePath() ) )
+            .orElse( false );
    }
 
    private static void ensureCacheDirExists() {
