@@ -26,14 +26,6 @@ public final class DocumentUriResolver {
 
    private DocumentUriResolver() {}
 
-   public static Path toPath( final String uri ) {
-      if ( uri == null || !uri.startsWith( "file:" ) ) {
-         return null;
-      }
-
-      return Paths.get( URI.create( uri ) );
-   }
-
    public static Optional<Path> localFilePath( final URI uri ) {
       if ( uri == null || !"file".equalsIgnoreCase( uri.getScheme() ) ) {
          return Optional.empty();

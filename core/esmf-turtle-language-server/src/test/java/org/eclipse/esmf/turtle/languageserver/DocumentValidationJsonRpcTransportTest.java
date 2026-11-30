@@ -40,21 +40,6 @@ import org.junit.jupiter.params.provider.ValueSource;
 import tools.jackson.databind.JsonNode;
 
 class DocumentValidationJsonRpcTransportTest {
-   @Test
-   void validateDocumentReturnsViolationReports( @TempDir final Path directory ) throws Exception {
-      withValidationDocuments( directory, ( client, validUri, invalidUri ) -> {
-         assertValidationReport( client, 1, validUri, true );
-         assertValidationReport( client, 2, invalidUri, false );
-      } );
-   }
-
-   @Test
-   void validateDocumentV2ReturnsValidationStatus( @TempDir final Path directory ) throws Exception {
-      withValidationDocuments( directory, ( client, validUri, invalidUri ) -> {
-         assertValidationStatus( client, 1, validUri, "validation_successful" );
-         assertValidationStatus( client, 2, invalidUri, "validation_failed" );
-      } );
-   }
 
    @ParameterizedTest
    @ValueSource( strings = { "untitled:Untitled-1", "file:///model.ttl?revision=1", "file:///model.ttl#view" } )
@@ -78,13 +63,29 @@ class DocumentValidationJsonRpcTransportTest {
 
             final String invalidModel = validContent.replace( "samm:properties ()", "samm:properties ( :Transport )" );
             textDocuments.didChange( new DidChangeTextDocumentParams( new VersionedTextDocumentIdentifier( uri, 2 ),
-                  List.of( new TextDocumentContentChangeEvent( invalidModel ) ) ) );
+                    List.of( new TextDocumentContentChangeEvent( invalidModel ) ) ) );
             assertValidationStatus( client, 2, uri, "validation_failed" );
             textDocuments.didClose( new DidCloseTextDocumentParams( new TextDocumentIdentifier( uri ) ) );
          } );
       } finally {
          server.shutdown().get( 5, TimeUnit.SECONDS );
       }
+   }
+
+   @Test
+   void validateDocumentReturnsViolationReports( @TempDir final Path directory ) throws Exception {
+      withValidationDocuments( directory, ( client, validUri, invalidUri ) -> {
+         assertValidationReport( client, 1, validUri, true );
+         assertValidationReport( client, 2, invalidUri, false );
+      } );
+   }
+
+   @Test
+   void validateDocumentV2ReturnsValidationStatus( @TempDir final Path directory ) throws Exception {
+      withValidationDocuments( directory, ( client, validUri, invalidUri ) -> {
+         assertValidationStatus( client, 1, validUri, "validation_successful" );
+         assertValidationStatus( client, 2, invalidUri, "validation_failed" );
+      } );
    }
 
    @Test
