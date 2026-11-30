@@ -35,7 +35,7 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * @param decimalScale the scale to use for decimal columns, see <a href=
  *        "https://docs.databricks.com/en/sql/language-manual/data-types/decimal-type.html">DECIMAL
  *        type</a> for more info.
- * @param flattenScalarCollections whether to flatten scalar collections into a single column
+ * @param inlineScalarCollections whether to inline scalar collections into a single column
  * @param customColumns custom columns to add to the table (for
  *        {@link SqlGenerationConfig.MappingStrategy#DENORMALIZED})
  * @param customColumnsPerTable custom columns to add to each table, indexed by table name (for
@@ -53,7 +53,7 @@ public record DatabricksSqlGenerationConfig(
       Locale commentLanguage,
       int decimalPrecision,
       int decimalScale,
-      Boolean flattenScalarCollections,
+      Boolean inlineScalarCollections,
       List<DatabricksColumnDefinition> customColumns,
       Map<String, List<DatabricksColumnDefinition>> customColumnsPerTable,
       List<DatabricksConstraint> tableConstraints,
@@ -68,7 +68,7 @@ public record DatabricksSqlGenerationConfig(
    public static final int DECIMAL_DEFAULT_SCALE = 0;
    public static final boolean DEFAULT_INCLUDE_TABLE_COMMENT = true;
    public static final boolean DEFAULT_INCLUDE_COLUMN_COMMENTS = true;
-   public static final boolean DEFAULT_FLATTEN_SCALAR_COLLECTIONS = false;
+   public static final boolean DEFAULT_INLINE_SCALAR_COLLECTIONS = false;
    public static final Locale DEFAULT_COMMENT_LANGUAGE = Locale.ENGLISH;
 
    public DatabricksSqlGenerationConfig {
@@ -96,8 +96,8 @@ public record DatabricksSqlGenerationConfig(
       if ( commentLanguage == null ) {
          commentLanguage = DEFAULT_COMMENT_LANGUAGE;
       }
-      if ( flattenScalarCollections == null ) {
-         flattenScalarCollections = DEFAULT_FLATTEN_SCALAR_COLLECTIONS;
+      if ( inlineScalarCollections == null ) {
+         inlineScalarCollections = DEFAULT_INLINE_SCALAR_COLLECTIONS;
       }
       if ( tableConstraints == null ) {
          tableConstraints = List.of();

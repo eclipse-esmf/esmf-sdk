@@ -240,9 +240,9 @@ of model resolution] for more information.
                                      commands (default: `CREATE TABLE IF NOT EXISTS`)                                        |
                                    | _--decimal-precision, -dp_ : The precision to use for decimal columns (default: 10).    |
                                    | _--decimal-scale, -ds_ : The scale to use for decimal columns (default: 0).             |
-                                   | _--flatten-scalar-collections_ : Properties with scalar collections are turned to a
+                                   | _--inline-scalar-collections_ : Properties with scalar collections are turned to a
                                      single column with array type instead of separate table. This is used in conjunction
-                                     with the _normalized_ mapping strategy.                                                 | `samm aspect AspectModel.ttl to sql --mapping-strategy normalized --flatten-scalar-collections`
+                                     with the _normalized_ mapping strategy.                                                 | `samm aspect AspectModel.ttl to sql --mapping-strategy normalized --inline-scalar-collections`
                                    | _--custom-column, -col_ : Additional custom column definition
                                      following the pattern `column_name DATATYPE [NOT NULL] [COMMENT 'custom']`. This
                                      parameter can be repeated for multiple columns. This is used in conjunction with the

@@ -1094,9 +1094,9 @@ public class DatabricksNormalizedSqlGeneratorTest extends DatabricksTestBase {
    }
 
    @Test
-   void testFlattenScalarCollections() {
+   void testInlineScalarCollections() {
       final DatabricksSqlGenerationConfig config = DatabricksSqlGenerationConfigBuilder.builder()
-            .flattenScalarCollections( true )
+            .inlineScalarCollections( true )
             .build();
       assertThat( sql( TestAspect.ASPECT_WITH_COLLECTION, config ) ).isEqualTo( """
          CREATE TABLE IF NOT EXISTS aspect_with_collection (

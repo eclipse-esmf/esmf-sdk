@@ -60,7 +60,7 @@ public record SqlGenerationConfig(
 
       int decimalScale();
 
-      Boolean flattenScalarCollections();
+      Boolean inlineScalarCollections();
 
       List<C> customColumns();
 

@@ -104,10 +104,10 @@ public class AspectToSqlCommand extends AbstractCommand {
    private int decimalScale = DatabricksSqlGenerationConfig.DECIMAL_DEFAULT_SCALE;
 
    @CommandLine.Option(
-      names = { "--flatten-scalar-collections" },
+      names = { "--inline-scalar-collections" },
       description = "Properties with scalar collections are turned to a single column with array type instead of separate table. "
             + "Used in normalized mapping. (default: ${DEFAULT-VALUE})" )
-   private boolean flattenScalarCollections = DatabricksSqlGenerationConfig.DEFAULT_FLATTEN_SCALAR_COLLECTIONS;
+   private boolean inlineScalarCollections = DatabricksSqlGenerationConfig.DEFAULT_INLINE_SCALAR_COLLECTIONS;
 
    @CommandLine.Option(
       names = { "--custom-column", "-col" },
@@ -179,7 +179,7 @@ public class AspectToSqlCommand extends AbstractCommand {
             .createTableCommandPrefix( tableCommandPrefix )
             .decimalPrecision( decimalPrecision )
             .decimalScale( decimalScale )
-            .flattenScalarCollections( flattenScalarCollections )
+            .inlineScalarCollections( inlineScalarCollections )
             .customColumns( columns )
             .customColumnsPerTable( customColumnsForTable.entrySet().stream()
                   .map( entry -> Map.entry( entry.getKey(),
@@ -211,7 +211,7 @@ public class AspectToSqlCommand extends AbstractCommand {
             .createTableCommandPrefix( tableCommandPrefix )
             .decimalPrecision( decimalPrecision )
             .decimalScale( decimalScale )
-            .flattenScalarCollections( flattenScalarCollections )
+            .inlineScalarCollections( inlineScalarCollections )
             .customColumns( columns )
             .customColumnsPerTable( customColumnsForTable.entrySet().stream()
                   .map( entry -> Map.entry( entry.getKey(),

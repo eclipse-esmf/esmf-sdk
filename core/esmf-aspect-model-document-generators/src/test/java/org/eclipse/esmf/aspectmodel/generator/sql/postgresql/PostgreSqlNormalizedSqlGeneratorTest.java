@@ -1031,9 +1031,9 @@ class PostgreSqlNormalizedSqlGeneratorTest extends PostgreSqlTestBase {
    }
 
    @Test
-   void testFlattenScalarCollections() {
+   void testInlineScalarCollections() {
       final PostgreSqlGenerationConfig config = PostgreSqlGenerationConfigBuilder.builder()
-            .flattenScalarCollections( true )
+            .inlineScalarCollections( true )
             .build();
       assertThat( sql( TestAspect.ASPECT_WITH_COLLECTION, config ) ).isEqualTo( """
          CREATE TABLE IF NOT EXISTS aspect_with_collection (

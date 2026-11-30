@@ -207,7 +207,7 @@ public class NormalizedSqlGenerator<
          return Stream.empty();
       }
 
-      if ( config.flattenScalarCollections() ) {
+      if ( config.inlineScalarCollections() ) {
          final D arrayType = sqlDialect.sqlArrayType( sqlDialect.sqlType( type.getUrn() ) );
          final Property property = context.currentProperty();
          final Optional<String> comment = config.includeColumnComments()
