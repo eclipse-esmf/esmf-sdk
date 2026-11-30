@@ -16,8 +16,8 @@ package org.eclipse.esmf.aspectmodel.generator.sql;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
-import java.util.Locale;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 import org.eclipse.esmf.aspectmodel.generator.sql.databricks.DatabricksSqlDialect;
 import org.eclipse.esmf.aspectmodel.generator.sql.databricks.DatabricksSqlGenerationConfig;
 import org.eclipse.esmf.aspectmodel.generator.sql.databricks.DatabricksSqlGenerationConfigBuilder;
-import org.eclipse.esmf.aspectmodel.generator.sql.postgresql.PostgreSqlGenerationConfig;
+import org.eclipse.esmf.aspectmodel.generator.sql.postgresql.PostgreSqlGenerationConfigBuilder;
 import org.eclipse.esmf.metamodel.Aspect;
 import org.eclipse.esmf.test.TestAspect;
 import org.eclipse.esmf.test.TestResources;
@@ -123,7 +123,7 @@ public class AspectModelSqlGeneratorTest {
          final SqlArtifact sqlArtifact = new AspectModelSqlGenerator( aspect, SqlGenerationConfigBuilder.builder()
                .mappingStrategy( SqlGenerationConfig.MappingStrategy.DENORMALIZED )
                .dialect( SqlGenerationConfig.Dialect.POSTGRESQL )
-               .dialectSpecificConfig( new PostgreSqlGenerationConfig() )
+               .dialectSpecificConfig( PostgreSqlGenerationConfigBuilder.builder().build() )
                .build() ).singleResult();
          final String result = sqlArtifact.getContent();
 
@@ -145,7 +145,7 @@ public class AspectModelSqlGeneratorTest {
       final SqlArtifact artifact = new AspectModelSqlGenerator( aspect, SqlGenerationConfigBuilder.builder()
             .mappingStrategy( SqlGenerationConfig.MappingStrategy.NORMALIZED )
             .dialect( SqlGenerationConfig.Dialect.POSTGRESQL )
-            .dialectSpecificConfig( new PostgreSqlGenerationConfig() )
+            .dialectSpecificConfig( PostgreSqlGenerationConfigBuilder.builder().build() )
             .build() ).singleResult();
 
       assertThat( artifact.language() ).isEqualTo( Locale.ENGLISH );
@@ -165,7 +165,7 @@ public class AspectModelSqlGeneratorTest {
       final String sql = new AspectModelSqlGenerator( aspect, SqlGenerationConfigBuilder.builder()
             .mappingStrategy( SqlGenerationConfig.MappingStrategy.NORMALIZED )
             .dialect( SqlGenerationConfig.Dialect.POSTGRESQL )
-            .dialectSpecificConfig( new PostgreSqlGenerationConfig() )
+            .dialectSpecificConfig( PostgreSqlGenerationConfigBuilder.builder().build() )
             .build() ).singleResult().getContent();
       final Matcher statements = Pattern.compile( "CREATE TABLE IF NOT EXISTS (\\w+) \\(|REFERENCES (\\w+) \\(" ).matcher( sql );
       final Set<String> createdTables = new HashSet<>();
