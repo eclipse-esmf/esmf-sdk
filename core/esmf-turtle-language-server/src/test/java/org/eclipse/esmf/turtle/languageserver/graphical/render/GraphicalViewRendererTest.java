@@ -76,7 +76,7 @@ class GraphicalViewRendererTest {
 
       assertThat( result.svg() ).isNull();
       assertThat( result.targets() ).isEmpty();
-      assertThat( result.warnings() ).containsExactly( GraphicalViewRenderWarning.MODEL_TOO_LARGE );
+      assertThat( result.warnings() ).containsExactly( GraphicalViewRenderWarning.MODEL_TOO_LARGE.wireValue() );
    }
 
    @Test

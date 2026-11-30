@@ -82,6 +82,36 @@ class GraphicalViewJsonRpcTransportTest {
       }
    }
 
+   @Test
+   void productionLauncherEmitsRenderWarningsAsStrings( @TempDir final Path directory ) throws Exception {
+      final String brokenUri = Files.writeString( directory.resolve( "Broken.ttl" ), brokenModel() ).toUri().toString();
+      final String missingUri = directory.resolve( "Missing.ttl" ).toUri().toString();
+      final TurtleLanguageServer server = new TurtleLanguageServer();
+      final TurtleTextDocumentService textDocuments = (TurtleTextDocumentService) server.getTextDocumentService();
+      open( textDocuments, brokenUri, brokenModel() );
+
+      try {
+         withConnection( server, client -> {
+            assertRenderWarning( client, 1, "https://example.test/model.ttl", "unsupportedUri" );
+            assertRenderWarning( client, 2, missingUri, "missingDocument" );
+            assertRenderWarning( client, 3, brokenUri, "unresolvable" );
+         } );
+      } finally {
+         close( textDocuments, brokenUri );
+         server.shutdown().get( 5, TimeUnit.SECONDS );
+      }
+   }
+
+   private void assertRenderWarning( final Socket client, final int id, final String uri, final String expected )
+         throws Exception {
+      final JsonNode response = request( client, id, "turtle/graphicalView/render", "{\"uri\":\"" + uri + "\"}" );
+      final JsonNode warnings = response.at( "/result/warnings" );
+      assertThat( warnings.isArray() ).as( "raw response: %s", response ).isTrue();
+      assertThat( warnings ).as( "raw response: %s", response ).hasSize( 1 );
+      assertThat( warnings.get( 0 ).isTextual() ).as( "raw response: %s", response ).isTrue();
+      assertThat( warnings.get( 0 ).asText() ).as( "raw response: %s", response ).isEqualTo( expected );
+   }
+
    private void assertWarning( final Socket client, final int id, final String method, final String params,
          final String expected ) throws Exception {
       final JsonNode response = request( client, id, method, params );
@@ -142,6 +172,20 @@ class GraphicalViewJsonRpcTransportTest {
             samm:see <https://example.test/reference> ;
             samm:properties () ;
             samm:operations () .
+         """;
+   }
+
+   private static String brokenModel() {
+      return """
+         @prefix samm: <urn:samm:org.eclipse.esmf.samm:meta-model:2.2.0#> .
+         @prefix : <urn:samm:org.eclipse.esmf.test:1.0.0#> .
+
+         :Broken a samm:Aspect ;
+            samm:properties ( :orphan ) ;
+            samm:operations ( ) ;
+            samm:events ( ) .
+
+         :orphan a samm:Property .
          """;
    }
 

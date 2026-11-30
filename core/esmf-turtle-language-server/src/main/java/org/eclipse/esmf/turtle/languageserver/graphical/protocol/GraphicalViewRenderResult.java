@@ -14,10 +14,13 @@ package org.eclipse.esmf.turtle.languageserver.graphical.protocol;
 
 import java.util.List;
 
-/** Render response. Warning outcomes contain no SVG and no targets. */
+/**
+ * Render response. Warning outcomes contain no SVG and no targets. Warnings hold the wire values of
+ * {@link GraphicalViewRenderWarning}, because LSP4J's Gson serializer would otherwise emit enum ordinals.
+ */
 public record GraphicalViewRenderResult(
       String uri, String svg, List<GraphicalViewRenderTarget> targets,
-      List<GraphicalViewRenderWarning> warnings
+      List<String> warnings
 ) {
    public GraphicalViewRenderResult {
       targets = List.copyOf( targets );
@@ -25,6 +28,6 @@ public record GraphicalViewRenderResult(
    }
 
    public static GraphicalViewRenderResult warning( final String uri, final GraphicalViewRenderWarning warning ) {
-      return new GraphicalViewRenderResult( uri, null, List.of(), List.of( warning ) );
+      return new GraphicalViewRenderResult( uri, null, List.of(), List.of( warning.wireValue() ) );
    }
 }
