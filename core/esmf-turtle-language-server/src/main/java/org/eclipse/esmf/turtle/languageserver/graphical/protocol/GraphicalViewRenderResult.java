@@ -14,10 +14,7 @@ package org.eclipse.esmf.turtle.languageserver.graphical.protocol;
 
 import java.util.List;
 
-/**
- * Render response. Warning outcomes contain no SVG and no targets. Warnings hold the wire values of
- * {@link GraphicalViewRenderWarning}, because LSP4J's Gson serializer would otherwise emit enum ordinals.
- */
+/** Render response with warnings encoded as strings for JSON-RPC. */
 public record GraphicalViewRenderResult(
       String uri, String svg, List<GraphicalViewRenderTarget> targets,
       List<String> warnings
