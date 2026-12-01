@@ -14,10 +14,10 @@ package org.eclipse.esmf.turtle.languageserver.graphical.protocol;
 
 import java.util.List;
 
-/** Render response. Warning outcomes contain no SVG and no targets. */
+/** Render response with warnings encoded as strings for JSON-RPC. */
 public record GraphicalViewRenderResult(
       String uri, String svg, List<GraphicalViewRenderTarget> targets,
-      List<GraphicalViewRenderWarning> warnings
+      List<String> warnings
 ) {
    public GraphicalViewRenderResult {
       targets = List.copyOf( targets );
@@ -25,6 +25,6 @@ public record GraphicalViewRenderResult(
    }
 
    public static GraphicalViewRenderResult warning( final String uri, final GraphicalViewRenderWarning warning ) {
-      return new GraphicalViewRenderResult( uri, null, List.of(), List.of( warning ) );
+      return new GraphicalViewRenderResult( uri, null, List.of(), List.of( warning.wireValue() ) );
    }
 }
