@@ -147,6 +147,8 @@ public class AspectModelAasVisitor implements AspectVisitor<Environment, Context
                .put( XSD.negativeInteger, DataTypeIec61360.INTEGER_COUNT )
                .put( XSD.nonNegativeInteger, DataTypeIec61360.INTEGER_COUNT )
                .put( RDF.langString, DataTypeIec61360.STRING )
+               .put( XSD.base64Binary, DataTypeIec61360.BLOB )
+               .put( XSD.hexBinary, DataTypeIec61360.BLOB )
                .build();
 
    interface SubmodelElementBuilder {

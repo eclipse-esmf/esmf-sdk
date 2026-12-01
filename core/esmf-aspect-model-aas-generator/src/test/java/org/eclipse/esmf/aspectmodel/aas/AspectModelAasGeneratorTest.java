@@ -18,9 +18,12 @@ import static org.junit.jupiter.api.Assertions.fail;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -57,7 +60,11 @@ import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementList;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultOperation;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultProperty;
 
+import org.eclipse.esmf.aspectmodel.generator.AspectArtifact;
+import org.eclipse.esmf.aspectmodel.loader.AspectModelLoader;
 import org.eclipse.esmf.metamodel.Aspect;
+import org.eclipse.esmf.metamodel.Characteristic;
+import org.eclipse.esmf.metamodel.datatype.SammType;
 import org.eclipse.esmf.test.TestAspect;
 import org.eclipse.esmf.test.TestResources;
 
@@ -859,6 +866,76 @@ class AspectModelAasGeneratorTest {
             .isEqualTo( "Example Value Test" );
    }
 
+   @Test
+   void testBinaryDataTypesKeepTheirXsdType() throws DeserializationException {
+      final Environment env = getAssetAdministrationShellFromAspect( loadAspectWithBinaryExampleValues() );
+      final Submodel submodel = env.getSubmodels().getFirst();
+
+      assertThat( propertyByIdShort( submodel, "base64BinaryProperty" ).getValueType() ).isEqualTo( DataTypeDefXsd.BASE64BINARY );
+      assertThat( propertyByIdShort( submodel, "hexBinaryProperty" ).getValueType() ).isEqualTo( DataTypeDefXsd.HEX_BINARY );
+      assertThat( iec61360DataType( env, "base64BinaryProperty" ) ).isEqualTo( DataTypeIec61360.BLOB );
+      assertThat( iec61360DataType( env, "hexBinaryProperty" ) ).isEqualTo( DataTypeIec61360.BLOB );
+   }
+
+   @Test
+   void testBinaryExampleValuesAreWrittenInTheirLexicalForm() throws DeserializationException {
+      final Environment env = getAssetAdministrationShellFromAspect( loadAspectWithBinaryExampleValues() );
+      final Submodel submodel = env.getSubmodels().getFirst();
+      final Property base64Binary = propertyByIdShort( submodel, "base64BinaryProperty" );
+      final Property hexBinary = propertyByIdShort( submodel, "hexBinaryProperty" );
+
+      assertThat( base64Binary.getValue() ).isEqualTo( "SGVsbG8=" );
+      assertThat( qualifierValue( base64Binary, AspectModelAasVisitor.EXAMPLE_VALUE_QUALIFIER_TYPE ) ).isEqualTo( "SGVsbG8=" );
+      assertThat( hexBinary.getValue() ).isEqualTo( "48656C6C6F" );
+      assertThat( qualifierValue( hexBinary, AspectModelAasVisitor.EXAMPLE_VALUE_QUALIFIER_TYPE ) ).isEqualTo( "48656C6C6F" );
+   }
+
+   @Test
+   void testBinaryDataTypesSurviveTheRoundtrip() throws DeserializationException {
+      final Environment env = getAssetAdministrationShellFromAspect( loadAspectWithBinaryExampleValues() );
+      final Aspect aspect = AasToAspectModelGenerator.fromEnvironment( env ).generate()
+            .map( AspectArtifact::getContent )
+            .findFirst()
+            .orElseThrow();
+
+      assertThat( dataTypeOf( aspect, "base64BinaryProperty" ) ).contains( SammType.BASE64_BINARY );
+      assertThat( dataTypeOf( aspect, "hexBinaryProperty" ) ).contains( SammType.HEX_BINARY );
+   }
+
+   private Aspect loadAspectWithBinaryExampleValues() {
+      final InputStream input = AspectModelAasGeneratorTest.class.getClassLoader()
+            .getResourceAsStream( "AspectWithBinaryExampleValues.ttl" );
+      return new AspectModelLoader().load( input, URI.create( "urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithBinaryExampleValues" ) )
+            .aspect();
+   }
+
+   private Optional<org.eclipse.esmf.metamodel.Type> dataTypeOf( final Aspect aspect, final String propertyName ) {
+      return aspect.getProperties().stream()
+            .filter( property -> property.getName().equals( propertyName ) )
+            .findFirst()
+            .flatMap( org.eclipse.esmf.metamodel.Property::getCharacteristic )
+            .flatMap( Characteristic::getDataType );
+   }
+
+   private Property propertyByIdShort( final Submodel submodel, final String idShort ) {
+      return submodel.getSubmodelElements().stream()
+            .filter( element -> element.getIdShort().equals( idShort ) )
+            .map( Property.class::cast )
+            .findFirst()
+            .orElseThrow();
+   }
+
+   private DataTypeIec61360 iec61360DataType( final Environment env, final String idShort ) {
+      return env.getConceptDescriptions().stream()
+            .filter( conceptDescription -> idShort.equals( conceptDescription.getIdShort() ) )
+            .flatMap( conceptDescription -> conceptDescription.getEmbeddedDataSpecifications().stream() )
+            .map( EmbeddedDataSpecification::getDataSpecificationContent )
+            .map( DataSpecificationIec61360.class::cast )
+            .map( DataSpecificationIec61360::getDataType )
+            .findFirst()
+            .orElseThrow();
+   }
+
    private void checkDataSpecificationIec61360( final Set<String> semanticIds, final Environment env ) {
       semanticIds.forEach( semanticId -> getDataSpecificationIec61360( semanticId, env ) );
    }
@@ -897,7 +974,10 @@ class AspectModelAasGeneratorTest {
    }
 
    private Environment getAssetAdministrationShellFromAspect( final TestAspect testAspect ) throws DeserializationException {
-      final Aspect aspect = TestResources.load( testAspect ).aspect();
+      return getAssetAdministrationShellFromAspect( TestResources.load( testAspect ).aspect() );
+   }
+
+   private Environment getAssetAdministrationShellFromAspect( final Aspect aspect ) throws DeserializationException {
       final AasGenerationConfig config = AasGenerationConfigBuilder.builder()
             .format( AasFileFormat.XML )
             .build();
