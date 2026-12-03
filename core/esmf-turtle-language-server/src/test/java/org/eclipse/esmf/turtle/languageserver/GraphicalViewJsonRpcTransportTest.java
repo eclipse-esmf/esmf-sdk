@@ -108,8 +108,8 @@ class GraphicalViewJsonRpcTransportTest {
       final JsonNode warnings = response.at( "/result/warnings" );
       assertThat( warnings.isArray() ).as( "raw response: %s", response ).isTrue();
       assertThat( warnings ).as( "raw response: %s", response ).hasSize( 1 );
-      assertThat( warnings.get( 0 ).isTextual() ).as( "raw response: %s", response ).isTrue();
-      assertThat( warnings.get( 0 ).asText() ).as( "raw response: %s", response ).isEqualTo( expected );
+      assertThat( warnings.get( 0 ).isString() ).as( "raw response: %s", response ).isTrue();
+      assertThat( warnings.get( 0 ).asString() ).as( "raw response: %s", response ).isEqualTo( expected );
    }
 
    private void assertWarning( final Socket client, final int id, final String method, final String params,
@@ -119,8 +119,8 @@ class GraphicalViewJsonRpcTransportTest {
       final JsonNode result = response.get( "result" );
       assertThat( fieldNames( result ) ).as( "raw response: %s", response ).containsExactly( "warning" );
       assertThat( result.has( "location" ) ).isFalse();
-      assertThat( result.get( "warning" ).isTextual() ).as( "raw response: %s", response ).isTrue();
-      assertThat( result.get( "warning" ).asText() ).as( "raw response: %s", response ).isEqualTo( expected );
+      assertThat( result.get( "warning" ).isString() ).as( "raw response: %s", response ).isTrue();
+      assertThat( result.get( "warning" ).asString() ).as( "raw response: %s", response ).isEqualTo( expected );
    }
 
    private void assertLocation( final Socket client, final int id, final String method, final String params,
@@ -131,7 +131,7 @@ class GraphicalViewJsonRpcTransportTest {
       assertThat( result.has( "warning" ) ).isFalse();
       final JsonNode location = result.get( "location" );
       assertThat( fieldNames( location ) ).containsExactlyInAnyOrder( "uri", "range" );
-      assertThat( location.get( "uri" ).asText() ).isEqualTo( expectedUri );
+      assertThat( location.get( "uri" ).asString() ).isEqualTo( expectedUri );
       assertThat( fieldNames( location.get( "range" ) ) ).containsExactlyInAnyOrder( "start", "end" );
       assertPosition( location.at( "/range/start" ) );
       assertPosition( location.at( "/range/end" ) );

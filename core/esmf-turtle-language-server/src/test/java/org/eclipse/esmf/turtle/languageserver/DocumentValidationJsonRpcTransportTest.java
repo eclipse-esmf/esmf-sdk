@@ -98,7 +98,7 @@ class DocumentValidationJsonRpcTransportTest {
                final JsonNode response = request( client, id++, "turtle/aspectValidation/validateDocumentV2", params );
                assertThat( fieldNames( response ) ).containsExactlyInAnyOrder( "jsonrpc", "id", "error" );
                assertThat( response.at( "/error/code" ).asInt() ).isEqualTo( -32602 );
-               assertThat( response.at( "/error/message" ).asText() ).isEqualTo( "Missing or invalid parameters" );
+               assertThat( response.at( "/error/message" ).asString() ).isEqualTo( "Missing or invalid parameters" );
             }
          } );
       } finally {
@@ -149,8 +149,8 @@ class DocumentValidationJsonRpcTransportTest {
       final JsonNode response = request( client, id, "turtle/aspectValidation/validateDocumentV2",
             "{\"uri\":\"" + uri + "\"}" );
       assertThat( fieldNames( response ) ).containsExactlyInAnyOrder( "jsonrpc", "id", "result" );
-      assertThat( response.get( "result" ).isTextual() ).as( "raw response: %s", response ).isTrue();
-      assertThat( response.get( "result" ).asText() ).isEqualTo( expected );
+      assertThat( response.get( "result" ).isString() ).as( "raw response: %s", response ).isTrue();
+      assertThat( response.get( "result" ).asString() ).isEqualTo( expected );
    }
 
    @FunctionalInterface
