@@ -13,7 +13,12 @@
 
 package org.eclipse.esmf.util.process;
 
+import java.io.Serial;
+
 public class ProcessExecutionException extends RuntimeException {
+   @Serial
+   private static final long serialVersionUID = -8110554464924784126L;
+
    public ProcessExecutionException( final String message ) {
       super( message );
    }

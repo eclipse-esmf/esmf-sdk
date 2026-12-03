@@ -13,7 +13,12 @@
 
 package org.eclipse.esmf.util.download;
 
+import java.io.Serial;
+
 public class DownloadException extends RuntimeException {
+   @Serial
+   private static final long serialVersionUID = -7347723264387881321L;
+
    public DownloadException( final String message ) {
       super( message );
    }

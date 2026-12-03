@@ -26,6 +26,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
 
 /** Generated class for AspectWithExtendedEnumsWithNotInPayloadProperty. */
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithExtendedEnumsWithNotInPayloadProperty {
 
    private final EvaluationResults result;

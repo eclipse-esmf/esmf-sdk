@@ -168,14 +168,15 @@ class AspectDocumentValidationServiceTest {
 
    @Test
    void allReferencesToTheSameMissingDefinitionAreLocated() {
-      final ParsedDocument document = parsedDocument( "Aspect.ttl", """
-         @prefix : <urn:samm:org.eclipse.esmf.test:1.0.0#> .
-         @prefix samm: <urn:samm:org.eclipse.esmf.samm:meta-model:2.2.0#> .
+      final ParsedDocument document = parsedDocument( "Aspect.ttl",
+            """
+            @prefix : <urn:samm:org.eclipse.esmf.test:1.0.0#> .
+            @prefix samm: <urn:samm:org.eclipse.esmf.samm:meta-model:2.2.0#> .
 
-         :Aspect a samm:Aspect ;
-               samm:properties ( :missing ) .
-            :operation a samm:Operation ;
-               samm:input ( :missing ) .
+            :Aspect a samm:Aspect ;
+                  samm:properties ( :missing ) .
+               :operation a samm:Operation ;
+                  samm:input ( :missing ) .
             """ );
       final ViolationReport report = new AspectModelValidationService().validate( document );
       final List<Diagnostic> diagnostics = new DiagnosticMapper().apply( document.sourceDocument(), report ).get( document.getUri() );

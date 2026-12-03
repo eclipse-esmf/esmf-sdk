@@ -29,12 +29,18 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * @param comment an optional comment for the column
  */
 @RecordBuilder
+@SuppressWarnings( "unchecked" )
 public record PostgreSqlColumnDefinition(
       String name,
       PostgreSqlType type,
       boolean nullable,
       Optional<String> comment
 ) implements SqlColumnDefinition<PostgreSqlType, PostgreSqlColumnDefinition> {
+   @Override
+   public PostgreSqlType type() {
+      return type;
+   }
+
    @Override
    public @NonNull String toString() {
       return "%s %s%s".formatted( name(), type(), nullable ? "" : " NOT NULL" );

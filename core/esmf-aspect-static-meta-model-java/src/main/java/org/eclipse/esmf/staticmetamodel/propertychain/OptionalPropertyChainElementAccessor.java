@@ -23,6 +23,7 @@ import org.eclipse.esmf.staticmetamodel.propertychain.spi.PropertyChainElementAc
  */
 public class OptionalPropertyChainElementAccessor
       implements PropertyChainElementAccessor<Optional<Object>> {
+   @SuppressWarnings( "unchecked" )
    @Override
    public Class<Optional<Object>> getHandledElementClass() {
       return (Class) Optional.class;

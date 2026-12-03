@@ -97,6 +97,7 @@ public class ModelElementFactory extends AttributeValueRetriever {
    private Set<Namespace> namespaces;
    private final Function<RDFNode, AspectModelFile> sourceLocator;
 
+   @SuppressWarnings( "this-escape" )
    public ModelElementFactory( final Model model, final Map<Resource, Instantiator<?>> additionalInstantiators,
          final Function<RDFNode, AspectModelFile> sourceLocator ) {
       this.model = model;

@@ -41,6 +41,7 @@ public class Rope implements CharSequence {
     *
     * @param value the value
     */
+   @SuppressWarnings( "this-escape" )
    public Rope( final String value ) {
       this.value = value;
       weight = value.length();

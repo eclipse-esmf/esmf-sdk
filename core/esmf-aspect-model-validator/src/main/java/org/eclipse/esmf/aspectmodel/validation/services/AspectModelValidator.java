@@ -16,6 +16,7 @@ package org.eclipse.esmf.aspectmodel.validation.services;
 import static org.eclipse.esmf.aspectmodel.StreamUtil.asMap;
 
 import java.io.File;
+import java.io.Serial;
 import java.net.URI;
 import java.util.Collection;
 import java.util.List;
@@ -210,7 +211,10 @@ public class AspectModelValidator implements Validator {
    }
 
    private static class CancelValidation extends RuntimeException {
-      private final ViolationReport violations;
+      @Serial
+      private static final long serialVersionUID = -4852671260450827229L;
+
+      private final transient ViolationReport violations;
 
       private CancelValidation( final ViolationReport violations ) {
          this.violations = violations;

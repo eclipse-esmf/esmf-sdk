@@ -13,7 +13,10 @@
 
 package org.eclipse.esmf.aspectmodel.java.exception;
 
+import java.io.Serial;
+
 public class CodeGenerationException extends RuntimeException {
+   @Serial
    private static final long serialVersionUID = 4796494092053137301L;
 
    public CodeGenerationException( final Throwable cause ) {

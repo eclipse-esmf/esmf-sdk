@@ -29,6 +29,7 @@ public class AspectModelJacksonModule extends SimpleModule {
    @Serial
    private static final long serialVersionUID = -2621996753536054907L;
 
+   @SuppressWarnings( "this-escape" )
    public AspectModelJacksonModule() {
       addSerializer( XMLGregorianCalendar.class, XmlGregorianCalendarSerializer.INSTANCE );
       addDeserializer( XMLGregorianCalendar.class, XmlGregorianCalendarDeserializer.INSTANCE );

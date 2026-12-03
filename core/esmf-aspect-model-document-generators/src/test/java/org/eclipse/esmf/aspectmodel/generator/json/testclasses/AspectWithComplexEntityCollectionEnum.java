@@ -25,6 +25,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
 
 /** Generated class for AspectWithComplexEntityCollectionEnum. */
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithComplexEntityCollectionEnum {
 
    private MyEnumerationOne myPropertyOne;
@@ -56,8 +57,8 @@ public class AspectWithComplexEntityCollectionEnum {
    }
 
    /** Generated class for MyEntityOne. */
+   @SuppressWarnings( { "all", "overrides" } )
    public static class MyEntityOne {
-
       private List<MyEntityTwo> entityPropertyOne;
 
       @JsonCreator
@@ -88,6 +89,7 @@ public class AspectWithComplexEntityCollectionEnum {
    }
 
    /** Generated class for MyEntityTwo. */
+   @SuppressWarnings( { "all", "overrides" } )
    public static class MyEntityTwo {
 
       private String entityPropertyTwo;

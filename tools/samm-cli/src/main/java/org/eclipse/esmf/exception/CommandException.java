@@ -13,7 +13,11 @@
 
 package org.eclipse.esmf.exception;
 
+import java.io.Serial;
+
 public class CommandException extends RuntimeException {
+   @Serial
+   private static final long serialVersionUID = 714619268034569646L;
 
    public CommandException( final String reason ) {
       super( reason );

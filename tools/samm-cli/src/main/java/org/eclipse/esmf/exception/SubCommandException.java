@@ -13,7 +13,12 @@
 
 package org.eclipse.esmf.exception;
 
+import java.io.Serial;
+
 public class SubCommandException extends RuntimeException {
+   @Serial
+   private static final long serialVersionUID = -2996242507524612912L;
+
    private final String subCommandName;
 
    public SubCommandException( final String subCommandName ) {

@@ -31,6 +31,7 @@ class PropertyChainBuilder {
       this.properties = new ArrayList<>( properties );
    }
 
+   @SuppressWarnings( "unchecked" )
    List<StaticProperty<?, Object>> append( final StaticProperty<?, ?> property ) {
       this.properties.add( (StaticProperty<?, Object>) property );
 

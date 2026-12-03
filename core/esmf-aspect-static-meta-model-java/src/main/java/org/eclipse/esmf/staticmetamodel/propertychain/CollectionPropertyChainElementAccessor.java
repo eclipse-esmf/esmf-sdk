@@ -24,6 +24,7 @@ import org.eclipse.esmf.staticmetamodel.propertychain.spi.PropertyChainElementAc
  */
 public class CollectionPropertyChainElementAccessor
       implements PropertyChainElementAccessor<Collection<Object>> {
+   @SuppressWarnings( "unchecked" )
    @Override
    public Class<Collection<Object>> getHandledElementClass() {
       return (Class) Collection.class;

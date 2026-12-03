@@ -38,7 +38,8 @@ final class JsonRpcTransportTestSupport {
       try ( final AsynchronousServerSocketChannel listener = AsynchronousServerSocketChannel.open() ) {
          listener.bind( new InetSocketAddress( "localhost", 0 ) );
          final Future<AsynchronousSocketChannel> accepted = listener.accept();
-         try ( final Socket client = new Socket() ) {
+         final Socket client = new Socket();
+         try ( client ) {
             client.connect( (InetSocketAddress) listener.getLocalAddress() );
             client.setSoTimeout( 30_000 );
             final CompletableFuture<Void> handler = CompletableFuture.runAsync( () -> {

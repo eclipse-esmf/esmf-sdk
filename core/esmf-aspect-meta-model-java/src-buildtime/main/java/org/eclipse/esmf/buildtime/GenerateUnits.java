@@ -39,6 +39,7 @@ public class GenerateUnits extends BuildtimeCodeGenerator {
    private final List<List<String>> declarationSlices;
    private final Model inputModel;
 
+   @SuppressWarnings( "this-escape" )
    public GenerateUnits( final Path srcBuildTimePath, final Path srcGenPath ) {
       super( srcBuildTimePath, srcGenPath, "Units", "org.eclipse.esmf.metamodel" );
       inputModel = loadMetaModelFile( "unit", "units.ttl" );

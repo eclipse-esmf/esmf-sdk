@@ -25,8 +25,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 
 /** Generated class for AspectWithGTypeForRangeConstraints. */
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithGTypeForRangeConstraints {
-
    @NotNull
    @GregorianCalendarMin( value = "2000",
       boundDefinition = BoundDefinition.AT_LEAST )

@@ -20,8 +20,8 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 
+@SuppressWarnings( { "all", "overrides" } )
 public class ExtendingTestEntity extends AbstractTestEntity {
-
    @NotNull
    private final String entityProperty;
 

@@ -93,6 +93,7 @@ import org.eclipse.esmf.aspectmodel.validation.InvalidLexicalValueViolation;
 import org.eclipse.esmf.aspectmodel.validation.ProcessingViolation;
 
 public class DetailedViolationFormatter extends ViolationFormatter implements ShaclViolation.Visitor<String> {
+   @SuppressWarnings( "this-escape" )
    public DetailedViolationFormatter() {
       super( new PlainTextFormatter() );
       handlers.put( ProcessingViolation.class, v -> handleProcessingViolation( (ProcessingViolation) v ) );
