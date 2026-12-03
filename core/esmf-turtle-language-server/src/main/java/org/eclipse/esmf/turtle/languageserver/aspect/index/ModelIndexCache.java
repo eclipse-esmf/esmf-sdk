@@ -25,11 +25,13 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
  * Persists {@link ModelFileIndex}es as JSON in the ESMF user cache directory, so that unchanged files (identified by
- * their content hash) do not need to be indexed again after a restart.
+ * their content hash) do not need to be indexed again after a restart. The cache is tagged with {@link #FORMAT_VERSION};
+ * caches written in another format are ignored and rebuilt.
  */
 public class ModelIndexCache {
    private static final Logger LOG = LoggerFactory.getLogger( ModelIndexCache.class );
@@ -37,6 +39,15 @@ public class ModelIndexCache {
          .resolve( "modelIndex" );
    private static final ObjectMapper MAPPER = new ObjectMapper();
    private static final TypeReference<List<ModelFileIndex>> FILE_INDEXES = new TypeReference<>() {};
+   private static final String VERSION_FIELD = "version";
+   private static final String FILES_FIELD = "files";
+
+   /**
+    * Must be increased whenever the serialized structure or the semantics of {@link ModelFileIndex} change.
+    */
+   static final int FORMAT_VERSION = 1;
+
+   record CacheContent( int version, List<ModelFileIndex> files ) {}
 
    private final Path cacheFile;
 
@@ -53,8 +64,15 @@ public class ModelIndexCache {
          return List.of();
       }
       try {
-         return MAPPER.readValue( cacheFile.toFile(), FILE_INDEXES );
-      } catch ( final JacksonException exception ) {
+         final JsonNode content = MAPPER.readTree( cacheFile.toFile() );
+         final int version = content.path( VERSION_FIELD ).asInt( -1 );
+         if ( version != FORMAT_VERSION || !content.path( FILES_FIELD ).isArray() ) {
+            LOG.info( "[model-index-cache] ignoring index cache {} with format version {} (expected {})", cacheFile, version,
+                  FORMAT_VERSION );
+            return List.of();
+         }
+         return MAPPER.convertValue( content.path( FILES_FIELD ), FILE_INDEXES );
+      } catch ( final JacksonException | IllegalArgumentException exception ) {
          LOG.warn( "[model-index-cache] ignoring unreadable index cache {}: {}", cacheFile, exception.getMessage() );
          return List.of();
       }
@@ -72,7 +90,7 @@ public class ModelIndexCache {
       try {
          Files.createDirectories( cacheFile.getParent() );
          final Path temporaryFile = cacheFile.resolveSibling( cacheFile.getFileName() + ".tmp" );
-         MAPPER.writeValue( temporaryFile.toFile(), fileIndexes );
+         MAPPER.writeValue( temporaryFile.toFile(), new CacheContent( FORMAT_VERSION, List.copyOf( fileIndexes ) ) );
          Files.move( temporaryFile, cacheFile, StandardCopyOption.REPLACE_EXISTING );
       } catch ( final IOException | JacksonException exception ) {
          LOG.warn( "[model-index-cache] could not write index cache {}: {}", cacheFile, exception.getMessage() );

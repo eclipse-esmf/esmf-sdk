@@ -48,4 +48,21 @@ class ModelIndexCacheTest {
 
       assertThat( new ModelIndexCache( cacheFile ).load() ).isEmpty();
    }
+
+   @Test
+   void unversionedCacheIsIgnored() throws Exception {
+      final Path cacheFile = Files.writeString( tempDir.resolve( "legacy.json" ),
+            "[{\"uri\":\"urn:test\",\"contentHash\":\"hash\",\"entries\":[]}]" );
+
+      assertThat( new ModelIndexCache( cacheFile ).load() ).isEmpty();
+   }
+
+   @Test
+   void cacheWithOtherFormatVersionIsIgnored() throws Exception {
+      final Path cacheFile = Files.writeString( tempDir.resolve( "outdated.json" ),
+            "{\"version\":" + ( ModelIndexCache.FORMAT_VERSION + 1 )
+                  + ",\"files\":[{\"uri\":\"urn:test\",\"contentHash\":\"hash\",\"entries\":[]}]}" );
+
+      assertThat( new ModelIndexCache( cacheFile ).load() ).isEmpty();
+   }
 }
