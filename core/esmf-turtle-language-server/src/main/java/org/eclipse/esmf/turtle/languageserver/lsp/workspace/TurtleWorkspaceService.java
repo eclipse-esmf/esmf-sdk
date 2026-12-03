@@ -13,30 +13,39 @@
 
 package org.eclipse.esmf.turtle.languageserver.lsp.workspace;
 
+import org.eclipse.esmf.turtle.languageserver.aspect.index.ExternalIndexService;
+import org.eclipse.esmf.turtle.languageserver.aspect.index.WorkspaceIndexService;
+import org.eclipse.esmf.turtle.languageserver.lsp.ResolutionStrategyService;
+
 import org.eclipse.lsp4j.DidChangeConfigurationParams;
 import org.eclipse.lsp4j.DidChangeWatchedFilesParams;
 import org.eclipse.lsp4j.services.WorkspaceService;
-
-import org.eclipse.esmf.turtle.languageserver.lsp.text.TurtleTextDocumentService;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 public class TurtleWorkspaceService implements WorkspaceService {
    private static final Logger LOG = LoggerFactory.getLogger( TurtleWorkspaceService.class );
 
-   private final TurtleTextDocumentService textDocumentService;
+   private final ResolutionStrategyService resolutionStrategyService;
+   private final WorkspaceIndexService workspaceIndexService;
+   private final ExternalIndexService externalIndexService;
 
-   public TurtleWorkspaceService( final TurtleTextDocumentService textDocumentService ) {
-      this.textDocumentService = textDocumentService;
+   public TurtleWorkspaceService( final ResolutionStrategyService resolutionStrategyService,
+         final WorkspaceIndexService workspaceIndexService, final ExternalIndexService externalIndexService ) {
+      this.resolutionStrategyService = resolutionStrategyService;
+      this.workspaceIndexService = workspaceIndexService;
+      this.externalIndexService = externalIndexService;
    }
 
    @Override
    public void didChangeConfiguration( final DidChangeConfigurationParams params ) {
       LOG.debug( "[didChangeConfiguration] received configuration change notification" );
-      textDocumentService.resolutionStrategyService().applyConfigurationChange( params.getSettings() );
+      resolutionStrategyService.applyConfigurationChange( params.getSettings() );
+      externalIndexService.requestRefresh();
    }
 
    @Override
-   public void didChangeWatchedFiles( final DidChangeWatchedFilesParams params ) {}
+   public void didChangeWatchedFiles( final DidChangeWatchedFilesParams params ) {
+      workspaceIndexService.didChangeWatchedFiles( params.getChanges() );
+   }
 }

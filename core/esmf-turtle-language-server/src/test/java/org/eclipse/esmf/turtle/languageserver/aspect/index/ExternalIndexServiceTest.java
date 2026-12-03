@@ -1,0 +1,90 @@
+/*
+ * Copyright (c) 2026 Robert Bosch Manufacturing Solutions GmbH
+ *
+ * See the AUTHORS file(s) distributed with this work for additional
+ * information regarding authorship.
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * SPDX-License-Identifier: MPL-2.0
+ */
+
+package org.eclipse.esmf.turtle.languageserver.aspect.index;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.stream.Stream;
+
+import org.eclipse.esmf.aspectmodel.AspectModelFile;
+import org.eclipse.esmf.aspectmodel.resolver.FileSystemStrategy;
+import org.eclipse.esmf.aspectmodel.resolver.ResolutionStrategy;
+import org.eclipse.esmf.samm.KnownVersion;
+import org.eclipse.esmf.turtle.languageserver.lsp.ResolutionStrategyService;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.CleanupMode;
+import org.junit.jupiter.api.io.TempDir;
+
+class ExternalIndexServiceTest {
+   @TempDir( cleanup = CleanupMode.NEVER )
+   Path tempDir;
+
+   @Test
+   void refreshIndexesMetaModel() {
+      final ExternalIndexService service = new ExternalIndexService( new ResolutionStrategyService(), cache() );
+
+      service.refresh();
+
+      final String unitNamespace = "urn:samm:org.eclipse.esmf.samm:unit:" + KnownVersion.getLatest().toVersionString() + "#";
+      assertThat( service.index().locations( ModelFileIndex.Kind.DEFINITION, unitNamespace + "piece" ) ).hasSize( 1 );
+      service.close();
+   }
+
+   @Test
+   void refreshMaintainsIndexOfCustomStrategies() throws Exception {
+      final Path namespace = Files.createDirectories( tempDir.resolve( "models/org.example/1.0.0" ) );
+      final Path model = Files.writeString( namespace.resolve( "Model.ttl" ), """
+            @prefix : <urn:samm:org.example:1.0.0#> .
+            :Element a :Type .
+            """ );
+      final AtomicBoolean available = new AtomicBoolean( true );
+      final ResolutionStrategy strategy = new FileSystemStrategy( tempDir.resolve( "models" ) ) {
+         @Override
+         public Stream<AspectModelFile> loadContents() {
+            if ( !available.get() ) {
+               throw new IllegalStateException( "offline" );
+            }
+            return super.loadContents();
+         }
+      };
+      final ExternalIndexService service = new ExternalIndexService( new ResolutionStrategyService() {
+         @Override
+         public List<ResolutionStrategy> externalStrategies() {
+            return List.of( strategy );
+         }
+      }, cache() );
+
+      service.refresh();
+      assertThat( service.index().get( model.toUri() ) ).isPresent();
+
+      available.set( false );
+      service.refresh();
+      assertThat( service.index().get( model.toUri() ) ).as( "kept while source is unavailable" ).isPresent();
+
+      available.set( true );
+      Files.delete( model );
+      service.refresh();
+      assertThat( service.index().get( model.toUri() ) ).as( "dropped after removal from source" ).isEmpty();
+      service.close();
+   }
+
+   private ModelIndexCache cache() {
+      return new ModelIndexCache( tempDir.resolve( "external.json" ) );
+   }
+}

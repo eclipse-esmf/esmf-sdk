@@ -1,0 +1,237 @@
+/*
+ * Copyright (c) 2026 Robert Bosch Manufacturing Solutions GmbH
+ *
+ * See the AUTHORS file(s) distributed with this work for additional
+ * information regarding authorship.
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * SPDX-License-Identifier: MPL-2.0
+ */
+
+package org.eclipse.esmf.turtle.languageserver.aspect.index;
+
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.FileVisitResult;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.SimpleFileVisitor;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+import org.eclipse.esmf.turtle.languageserver.common.uri.DocumentUriResolver;
+import org.eclipse.esmf.turtle.languageserver.lsp.text.ParsedDocument;
+
+import com.google.common.collect.Streams;
+import org.eclipse.lsp4j.FileChangeType;
+import org.eclipse.lsp4j.FileEvent;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Maintains the {@link ModelIndex} of the model files in the workspace folders. Open documents are indexed with their
+ * current (possibly unsaved) content, all other files with their content on disk.
+ */
+public class WorkspaceIndexService implements AutoCloseable {
+   private static final Logger LOG = LoggerFactory.getLogger( WorkspaceIndexService.class );
+   private static final Set<String> EXCLUDED_DIRECTORIES = Set.of( "target", "node_modules" );
+
+   private final ModelIndex index = new ModelIndex();
+   private final ModelFileIndexer indexer = new ModelFileIndexer();
+   private final Set<URI> openDocuments = ConcurrentHashMap.newKeySet();
+   private final ExecutorService executor = Executors.newSingleThreadExecutor( runnable -> {
+      final Thread thread = new Thread( runnable, "workspace-index-worker" );
+      thread.setDaemon( true );
+      return thread;
+   } );
+   private final Function<String, ModelIndexCache> caches;
+   private volatile List<Path> workspaceFolders = List.of();
+   private volatile ModelIndexCache cache;
+
+   public WorkspaceIndexService() {
+      this( ModelIndexCache::new );
+   }
+
+   WorkspaceIndexService( final Function<String, ModelIndexCache> caches ) {
+      this.caches = caches;
+   }
+
+   public ModelIndex index() {
+      return index;
+   }
+
+   public void initialize( final List<Path> workspaceFolders ) {
+      this.workspaceFolders = List.copyOf( workspaceFolders );
+      if ( workspaceFolders.isEmpty() ) {
+         return;
+      }
+      cache = caches.apply( "workspace-" + ModelFileIndex.contentHash( workspaceFolders.toString() ).substring( 0, 16 ) );
+      executor.execute( this::scan );
+   }
+
+   public void update( final ParsedDocument parsedDocument ) {
+      final ModelFileIndex fileIndex = indexer.index( parsedDocument );
+      openDocuments.add( fileIndex.uri() );
+      index.put( fileIndex );
+   }
+
+   public void didClose( final URI uri ) {
+      final URI normalizedUri = DocumentUriResolver.normalize( uri );
+      openDocuments.remove( normalizedUri );
+      executor.execute( () -> refresh( normalizedUri ) );
+   }
+
+   public void didChangeWatchedFiles( final List<FileEvent> changes ) {
+      executor.execute( () -> changes.forEach( change -> {
+         final URI uri = DocumentUriResolver.normalize( URI.create( change.getUri() ) );
+         if ( openDocuments.contains( uri ) ) {
+            return;
+         }
+         final Optional<Path> path = DocumentUriResolver.localFilePath( uri );
+         if ( change.getType() == FileChangeType.Deleted ) {
+            path.filter( this::isInWorkspace ).ifPresentOrElse( this::removeBelow, () -> index.remove( uri ) );
+         } else if ( path.filter( Files::isDirectory ).isPresent() ) {
+            path.filter( directory -> isInWorkspace( directory ) && !isExcludedDirectory( directory ) )
+                  .ifPresent( directory -> indexDirectory( directory ) );
+         } else {
+            refresh( uri );
+         }
+      } ) );
+   }
+
+   private void removeBelow( final Path deleted ) {
+      index.files().stream()
+            .map( ModelFileIndex::uri )
+            .filter( uri -> !openDocuments.contains( uri ) )
+            .filter( uri -> DocumentUriResolver.localFilePath( uri ).filter( file -> file.startsWith( deleted ) ).isPresent() )
+            .forEach( index::remove );
+   }
+
+   private void indexDirectory( final Path directory ) {
+      try {
+         walkModelFiles( directory, file -> refresh( DocumentUriResolver.normalize( file.toUri() ) ) );
+      } catch ( final IOException exception ) {
+         LOG.debug( "[workspace-index] could not scan folder {}: {}", directory, exception.getMessage() );
+      }
+   }
+
+   private void scan() {
+      final Map<URI, ModelFileIndex> cachedFiles = cache.load().stream()
+            .collect( Collectors.toMap( ModelFileIndex::uri, Function.identity(), ( first, second ) -> first ) );
+      final Set<URI> workspaceFiles = new HashSet<>();
+      for ( final Path folder : workspaceFolders ) {
+         try {
+            walkModelFiles( folder, file -> {
+               final URI uri = DocumentUriResolver.normalize( file.toUri() );
+               workspaceFiles.add( uri );
+               if ( !openDocuments.contains( uri ) ) {
+                  indexFile( file, cachedFiles.get( uri ) );
+               }
+            } );
+         } catch ( final IOException exception ) {
+            LOG.warn( "[workspace-index] could not scan workspace folder {}: {}", folder, exception.getMessage() );
+         }
+      }
+      if ( Thread.currentThread().isInterrupted() ) {
+         return;
+      }
+      workspaceFiles.addAll( openDocuments );
+      index.retain( workspaceFiles );
+      cache.store( index.files() );
+      LOG.debug( "[workspace-index] indexed {} files", workspaceFiles.size() );
+   }
+
+   private void refresh( final URI uri ) {
+      if ( openDocuments.contains( uri ) ) {
+         return;
+      }
+      DocumentUriResolver.localFilePath( uri )
+            .filter( file -> isModelFile( file ) && isInWorkspace( file ) )
+            .ifPresentOrElse( file -> indexFile( file, index.get( uri ).orElse( null ) ), () -> index.remove( uri ) );
+   }
+
+   private void walkModelFiles( final Path start, final Consumer<Path> action ) throws IOException {
+      Files.walkFileTree( start, new SimpleFileVisitor<>() {
+         @Override
+         public FileVisitResult preVisitDirectory( final Path directory, final BasicFileAttributes attributes ) {
+            return !directory.equals( start ) && isExcludedDirectory( directory )
+                  ? FileVisitResult.SKIP_SUBTREE
+                  : FileVisitResult.CONTINUE;
+         }
+
+         @Override
+         public FileVisitResult visitFile( final Path file, final BasicFileAttributes attributes ) {
+            if ( Thread.currentThread().isInterrupted() ) {
+               return FileVisitResult.TERMINATE;
+            }
+            if ( isModelFile( file ) ) {
+               action.accept( file );
+            }
+            return FileVisitResult.CONTINUE;
+         }
+      } );
+   }
+
+   private boolean isInWorkspace( final Path path ) {
+      final Path parent = path.getParent();
+      return parent != null && workspaceFolders.stream()
+            .filter( parent::startsWith )
+            .anyMatch( folder -> Streams.stream( folder.relativize( parent ) ).noneMatch( WorkspaceIndexService::isExcludedDirectory ) );
+   }
+
+   private static boolean isExcludedDirectory( final Path directory ) {
+      final String name = Optional.ofNullable( directory.getFileName() ).map( Path::toString ).orElse( "" );
+      return name.startsWith( "." ) || EXCLUDED_DIRECTORIES.contains( name );
+   }
+
+   private void indexFile( final Path file, final ModelFileIndex existing ) {
+      try {
+         final String content = Files.readString( file );
+         if ( existing != null && existing.contentHash().equals( ModelFileIndex.contentHash( content ) ) ) {
+            index.put( existing );
+         } else {
+            index.put( indexer.index( file.toUri(), content ) );
+         }
+      } catch ( final IOException | RuntimeException exception ) {
+         LOG.debug( "[workspace-index] could not index {}: {}", file, exception.getMessage() );
+         index.remove( file.toUri() );
+      }
+   }
+
+   private boolean isModelFile( final Path file ) {
+      return file.getFileName() != null && file.getFileName().toString().endsWith( ".ttl" ) && Files.isRegularFile( file );
+   }
+
+   @Override
+   public void close() {
+      executor.shutdown();
+      try {
+         if ( !executor.awaitTermination( 1, TimeUnit.SECONDS ) ) {
+            executor.shutdownNow();
+         }
+         // A file that is currently being indexed can not be interrupted; its daemon worker must keep the indexer
+         if ( executor.awaitTermination( 1, TimeUnit.SECONDS ) ) {
+            indexer.close();
+         }
+      } catch ( final InterruptedException exception ) {
+         Thread.currentThread().interrupt();
+      }
+      if ( cache != null ) {
+         cache.store( index.files() );
+      }
+   }
+}
