@@ -5,8 +5,15 @@
 package org.eclipse.esmf.turtle.languageserver.aspect.navigation;
 
 import java.net.URI;
+import java.net.URL;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import org.eclipse.esmf.aspectmodel.AspectModelFile;
@@ -17,14 +24,42 @@ import org.eclipse.esmf.aspectmodel.resolver.github.GitHubStrategy;
 import org.eclipse.esmf.aspectmodel.resolver.github.GithubModelSourceConfig;
 import org.eclipse.esmf.aspectmodel.resolver.modelfile.RawAspectModelFileBuilder;
 import org.eclipse.esmf.aspectmodel.urn.AspectModelUrn;
+import org.eclipse.esmf.util.download.Download;
+import org.eclipse.esmf.util.download.DownloadException;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Resolves models from a GitHub repository and materializes them as local files, so that they can be opened by the client.
+ * Before the repository archive is downloaded again, the commit that the configured ref points to is checked; if it did not
+ * change, the previously loaded contents are reused.
+ */
 public class GithubMaterializingStrategy implements ResolutionStrategy {
+   private static final Logger LOG = LoggerFactory.getLogger( GithubMaterializingStrategy.class );
+
    private final GithubModelSourceConfig config;
-   private volatile GitHubStrategy delegate;
+   private final Supplier<ResolutionStrategy> strategyFactory;
+   private final URL commitLocation;
+   private final Download download;
+   private volatile ResolutionStrategy delegate;
+   private List<AspectModelFile> loadedFiles;
+   private Optional<String> loadedRevision = Optional.empty();
+   private String latestRevision;
+   private String latestRevisionEtag;
 
    public GithubMaterializingStrategy( final GithubModelSourceConfig config ) {
+      this( config, () -> new GitHubStrategy( config ), config.repository().commitLocation(),
+            new Download( config.proxyConfig() ) );
+   }
+
+   GithubMaterializingStrategy( final GithubModelSourceConfig config, final Supplier<ResolutionStrategy> strategyFactory,
+         final URL commitLocation, final Download download ) {
       this.config = config;
-      delegate = new GitHubStrategy( config );
+      this.strategyFactory = strategyFactory;
+      this.commitLocation = commitLocation;
+      this.download = download;
+      delegate = strategyFactory.get();
    }
 
    @Override
@@ -63,11 +98,47 @@ public class GithubMaterializingStrategy implements ResolutionStrategy {
    }
 
    @Override
-   public Stream<AspectModelFile> loadContents() {
-      final GitHubStrategy refreshedGithubStrategy = new GitHubStrategy( config );
-      final List<AspectModelFile> files = refreshedGithubStrategy.loadContents().map( this::materialize ).toList();
-      delegate = refreshedGithubStrategy;
+   public synchronized Stream<AspectModelFile> loadContents() {
+      final Optional<String> latestRevision = latestRevision();
+      if ( loadedFiles != null && latestRevision.isPresent() && latestRevision.equals( loadedRevision ) ) {
+         LOG.info( "[github] cached revision of {} is already latest ({})", config.repository().repository(), latestRevision );
+         return loadedFiles.stream();
+      }
+      LOG.info( "[github] cached revision for {} is outdated, updating (current {} vs updated {})", config.repository().repository(),
+            latestRevision, loadedRevision );
+      final ResolutionStrategy refreshedStrategy = strategyFactory.get();
+      final List<AspectModelFile> files = refreshedStrategy.loadContents().map( this::materialize ).toList();
+      delegate = refreshedStrategy;
+      loadedFiles = files;
+      loadedRevision = latestRevision;
       return files.stream();
+   }
+
+   private Optional<String> latestRevision() {
+      final Map<String, String> headers = new HashMap<>();
+      headers.put( "Accept", "application/vnd.github.sha" );
+      headers.put( "X-GitHub-Api-Version", "2022-11-28" );
+      if ( config.token() != null ) {
+         headers.put( "Authorization", "Bearer " + config.token() );
+      }
+      if ( latestRevisionEtag != null && latestRevision != null ) {
+         headers.put( "If-None-Match", latestRevisionEtag );
+      }
+      try {
+         final HttpResponse<byte[]> response = download.downloadFileAsResponse( commitLocation, headers );
+         if ( response.statusCode() == 304 && latestRevision != null ) {
+            return Optional.of( latestRevision );
+         }
+         if ( response.statusCode() >= 200 && response.statusCode() < 300 ) {
+            latestRevision = new String( response.body(), StandardCharsets.UTF_8 ).trim();
+            latestRevisionEtag = response.headers().firstValue( "ETag" ).orElse( null );
+            return Optional.of( latestRevision );
+         }
+         LOG.debug( "[github] could not determine revision of {} (status code: {})", commitLocation, response.statusCode() );
+      } catch ( final DownloadException exception ) {
+         LOG.debug( "[github] could not determine revision of {}: {}", commitLocation, exception.getMessage() );
+      }
+      return Optional.empty();
    }
 
    @Override

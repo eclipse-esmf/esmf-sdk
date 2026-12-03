@@ -69,8 +69,17 @@ public record GithubRepository(
       // See
       // https://docs.github.com/en/rest/repos/contents?apiVersion=2022-11-28#download-a-repository-archive-zip
       // General URL structure: https://api.github.com/repos/OWNER/REPO/zipball/REF
+      return apiLocation( "zipball" );
+   }
+
+   public URL commitLocation() {
+      return apiLocation( "commits" );
+   }
+
+   private URL apiLocation( final String resource ) {
       final String theHost = host().equals( "github.com" ) ? "api.github.com" : host();
-      final String url = "https://%s/repos/%s/%s/zipball/%s".formatted( theHost, owner(), repository(), branchOrTag().name() );
+      final String url = "https://%s/repos/%s/%s/%s/%s".formatted( theHost, owner(), repository(), resource,
+            branchOrTag().name() );
       try {
          return URI.create( url ).toURL();
       } catch ( final MalformedURLException exception ) {
