@@ -60,6 +60,14 @@ public class ModelIndexCache {
       }
    }
 
+   public synchronized void clear() {
+      try {
+         Files.deleteIfExists( cacheFile );
+      } catch ( final IOException exception ) {
+         LOG.warn( "[model-index-cache] could not delete index cache {}: {}", cacheFile, exception.getMessage() );
+      }
+   }
+
    public synchronized void store( final Collection<ModelFileIndex> fileIndexes ) {
       try {
          Files.createDirectories( cacheFile.getParent() );

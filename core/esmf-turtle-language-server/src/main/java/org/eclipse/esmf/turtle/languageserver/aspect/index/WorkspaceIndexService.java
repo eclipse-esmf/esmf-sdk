@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -59,15 +60,25 @@ public class WorkspaceIndexService implements AutoCloseable {
       return thread;
    } );
    private final Function<String, ModelIndexCache> caches;
+   private final IndexProgress progress;
    private volatile List<Path> workspaceFolders = List.of();
    private volatile ModelIndexCache cache;
 
    public WorkspaceIndexService() {
-      this( ModelIndexCache::new );
+      this( new IndexProgress() );
+   }
+
+   public WorkspaceIndexService( final IndexProgress progress ) {
+      this( ModelIndexCache::new, progress );
    }
 
    WorkspaceIndexService( final Function<String, ModelIndexCache> caches ) {
+      this( caches, new IndexProgress() );
+   }
+
+   WorkspaceIndexService( final Function<String, ModelIndexCache> caches, final IndexProgress progress ) {
       this.caches = caches;
+      this.progress = progress;
    }
 
    public ModelIndex index() {
@@ -80,7 +91,14 @@ public class WorkspaceIndexService implements AutoCloseable {
          return;
       }
       cache = caches.apply( "workspace-" + ModelFileIndex.contentHash( workspaceFolders.toString() ).substring( 0, 16 ) );
-      executor.execute( this::scan );
+      executor.execute( () -> scan( false ) );
+   }
+
+   public CompletableFuture<Integer> rebuild() {
+      if ( cache == null ) {
+         return CompletableFuture.completedFuture( index.files().size() );
+      }
+      return CompletableFuture.supplyAsync( () -> scan( true ), executor );
    }
 
    public void update( final ParsedDocument parsedDocument ) {
@@ -129,7 +147,21 @@ public class WorkspaceIndexService implements AutoCloseable {
       }
    }
 
-   private void scan() {
+   private int scan( final boolean rebuild ) {
+      final IndexProgress.Task task = progress.begin( "Indexing workspace Models" );
+      int indexedCount = 0;
+      try {
+         if ( rebuild ) {
+            cache.clear();
+         }
+         indexedCount = scanWorkspaceFolders();
+      } finally {
+         task.end( "Indexed " + indexedCount + " workspace Model files" );
+      }
+      return indexedCount;
+   }
+
+   private int scanWorkspaceFolders() {
       final Map<URI, ModelFileIndex> cachedFiles = cache.load().stream()
             .collect( Collectors.toMap( ModelFileIndex::uri, Function.identity(), ( first, second ) -> first ) );
       final Set<URI> workspaceFiles = new HashSet<>();
@@ -147,12 +179,13 @@ public class WorkspaceIndexService implements AutoCloseable {
          }
       }
       if ( Thread.currentThread().isInterrupted() ) {
-         return;
+         return workspaceFiles.size();
       }
       workspaceFiles.addAll( openDocuments );
       index.retain( workspaceFiles );
       cache.store( index.files() );
       LOG.debug( "[workspace-index] indexed {} files", workspaceFiles.size() );
+      return workspaceFiles.size();
    }
 
    private void refresh( final URI uri ) {

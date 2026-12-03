@@ -18,6 +18,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
 
 import org.eclipse.lsp4j.FileChangeType;
 import org.eclipse.lsp4j.FileEvent;
@@ -102,6 +104,27 @@ class WorkspaceIndexServiceTest {
 
       assertThat( service.index().files() ).extracting( ModelFileIndex::uri )
             .containsExactly( newFolder.resolve( "1.0.0/Model.ttl" ).toUri() );
+   }
+
+   @Test
+   void rebuildDoesNotReuseCachedEntries() throws Exception {
+      final Path workspace = Files.createDirectories( tempDir.resolve( "workspace" ) );
+      Files.writeString( workspace.resolve( "Model.ttl" ), CONTENT );
+      scan( workspace );
+      try ( final Stream<Path> files = Files.list( tempDir ) ) {
+         final Path cacheFile = files.filter( file -> file.getFileName().toString().startsWith( "workspace-" ) ).findFirst().orElseThrow();
+         final String cachedContent = Files.readString( cacheFile );
+         assertThat( cachedContent ).contains( "#Element" );
+         Files.writeString( cacheFile, cachedContent.replace( "#Element", "#Tampered" ) );
+      }
+      final WorkspaceIndexService service = new WorkspaceIndexService( name -> new ModelIndexCache( tempDir.resolve( name ) ) );
+      service.initialize( List.of( workspace ) );
+
+      assertThat( service.rebuild().get( 10, TimeUnit.SECONDS ) ).isEqualTo( 1 );
+      service.close();
+
+      assertThat( service.index().locations( ModelFileIndex.Kind.DEFINITION, "urn:samm:org.example:1.0.0#Tampered" ) ).isEmpty();
+      assertThat( service.index().locations( ModelFileIndex.Kind.DEFINITION, "urn:samm:org.example:1.0.0#Element" ) ).hasSize( 1 );
    }
 
    private ModelIndex scan( final Path workspace ) {

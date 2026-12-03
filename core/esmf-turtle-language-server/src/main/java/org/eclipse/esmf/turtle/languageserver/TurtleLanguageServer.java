@@ -30,6 +30,8 @@ import java.util.stream.Stream;
 
 import org.eclipse.esmf.aspectmodel.ViolationReport;
 import org.eclipse.esmf.turtle.languageserver.aspect.index.ExternalIndexService;
+import org.eclipse.esmf.turtle.languageserver.aspect.index.IndexProgress;
+import org.eclipse.esmf.turtle.languageserver.aspect.index.RebuildIndexResult;
 import org.eclipse.esmf.turtle.languageserver.aspect.index.WorkspaceIndexService;
 import org.eclipse.esmf.turtle.languageserver.common.uri.DocumentUriResolver;
 import org.eclipse.esmf.turtle.languageserver.graphical.protocol.GraphicalViewRenderParams;
@@ -62,6 +64,7 @@ import org.eclipse.lsp4j.ServerCapabilities;
 import org.eclipse.lsp4j.TextDocumentSyncKind;
 import org.eclipse.lsp4j.TextDocumentSyncOptions;
 import org.eclipse.lsp4j.WatchKind;
+import org.eclipse.lsp4j.WindowClientCapabilities;
 import org.eclipse.lsp4j.WorkspaceClientCapabilities;
 import org.eclipse.lsp4j.WorkspaceFolder;
 import org.eclipse.lsp4j.jsonrpc.Launcher;
@@ -86,24 +89,30 @@ public class TurtleLanguageServer implements LanguageServer, LanguageClientAware
    private static final Logger LOG = LoggerFactory.getLogger( TurtleLanguageServer.class );
    private static volatile boolean serverRunning = true;
    private final ResolutionStrategyService resolutionStrategyService = new ResolutionStrategyService();
-   private final WorkspaceIndexService workspaceIndexService = new WorkspaceIndexService();
-   private final ExternalIndexService externalIndexService = new ExternalIndexService( resolutionStrategyService );
+   private final IndexProgress indexProgress = new IndexProgress();
+   private final WorkspaceIndexService workspaceIndexService = new WorkspaceIndexService( indexProgress );
+   private final ExternalIndexService externalIndexService = new ExternalIndexService( resolutionStrategyService, indexProgress );
    private final TurtleTextDocumentService textDocumentService = new TurtleTextDocumentService( resolutionStrategyService,
          workspaceIndexService, externalIndexService );
    private final TurtleWorkspaceService workspaceService = new TurtleWorkspaceService( resolutionStrategyService, workspaceIndexService,
          externalIndexService );
    private volatile LanguageClient client;
    private volatile boolean watchedFilesRegistrationSupport;
+   private volatile boolean workDoneProgressSupport;
+   private volatile List<Path> workspaceFolders = List.of();
 
    @Override
    public CompletableFuture<InitializeResult> initialize( final InitializeParams params ) {
       textDocumentService.initialize( params );
-      workspaceIndexService.initialize( workspaceFolders( params ) );
-      externalIndexService.start();
+      workspaceFolders = workspaceFolders( params );
       watchedFilesRegistrationSupport = Optional.ofNullable( params.getCapabilities() )
             .map( ClientCapabilities::getWorkspace )
             .map( WorkspaceClientCapabilities::getDidChangeWatchedFiles )
             .map( DidChangeWatchedFilesCapabilities::getDynamicRegistration )
+            .orElse( false );
+      workDoneProgressSupport = Optional.ofNullable( params.getCapabilities() )
+            .map( ClientCapabilities::getWindow )
+            .map( WindowClientCapabilities::getWorkDoneProgress )
             .orElse( false );
       final ServerCapabilities capabilities = new ServerCapabilities();
       final TextDocumentSyncOptions syncOptions = new TextDocumentSyncOptions();
@@ -123,6 +132,12 @@ public class TurtleLanguageServer implements LanguageServer, LanguageClientAware
 
    @Override
    public void initialized( final InitializedParams params ) {
+      if ( client != null && workDoneProgressSupport ) {
+         indexProgress.enable( client );
+      }
+      // Indexing starts only now, since the server must not send progress requests before the client is initialized
+      workspaceIndexService.initialize( workspaceFolders );
+      externalIndexService.start();
       if ( client != null && watchedFilesRegistrationSupport ) {
          final FileSystemWatcher modelFileWatcher = new FileSystemWatcher( Either.forLeft( "**/*.ttl" ) );
          final FileSystemWatcher folderWatcher = new FileSystemWatcher( Either.forLeft( "**/*" ), WatchKind.Create + WatchKind.Delete );
@@ -188,6 +203,13 @@ public class TurtleLanguageServer implements LanguageServer, LanguageClientAware
       return textDocumentService.validateDocument( params.uri() )
             .thenApply( report -> report.isEmpty() ? ValidateDocumentResponse.SUCCESS : ValidateDocumentResponse.FAILURE )
             .thenApply( ValidateDocumentResponse::wireValue );
+   }
+
+   @JsonRequest( "turtle/index/rebuild" )
+   public CompletableFuture<RebuildIndexResult> rebuildIndex() {
+      final CompletableFuture<Integer> workspaceFiles = workspaceIndexService.rebuild();
+      final CompletableFuture<Integer> externalFiles = externalIndexService.requestRebuild();
+      return workspaceFiles.thenCombine( externalFiles, RebuildIndexResult::new );
    }
 
    @JsonRequest( "turtle/graphicalView/render" )

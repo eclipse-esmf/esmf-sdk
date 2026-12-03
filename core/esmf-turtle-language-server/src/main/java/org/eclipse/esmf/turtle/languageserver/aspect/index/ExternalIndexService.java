@@ -17,6 +17,7 @@ import java.net.URI;
 import java.time.Duration;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -39,6 +40,7 @@ public class ExternalIndexService implements AutoCloseable {
 
    private final ResolutionStrategyService resolutionStrategyService;
    private final ModelIndexCache cache;
+   private final IndexProgress progress;
    private final ModelIndex index = new ModelIndex();
    private final ModelFileIndexer indexer = new ModelFileIndexer();
    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor( runnable -> {
@@ -48,12 +50,22 @@ public class ExternalIndexService implements AutoCloseable {
    } );
 
    public ExternalIndexService( final ResolutionStrategyService resolutionStrategyService ) {
-      this( resolutionStrategyService, new ModelIndexCache( "external" ) );
+      this( resolutionStrategyService, new IndexProgress() );
+   }
+
+   public ExternalIndexService( final ResolutionStrategyService resolutionStrategyService, final IndexProgress progress ) {
+      this( resolutionStrategyService, new ModelIndexCache( "external" ), progress );
    }
 
    ExternalIndexService( final ResolutionStrategyService resolutionStrategyService, final ModelIndexCache cache ) {
+      this( resolutionStrategyService, cache, new IndexProgress() );
+   }
+
+   ExternalIndexService( final ResolutionStrategyService resolutionStrategyService, final ModelIndexCache cache,
+         final IndexProgress progress ) {
       this.resolutionStrategyService = resolutionStrategyService;
       this.cache = cache;
+      this.progress = progress;
    }
 
    public ModelIndex index() {
@@ -65,37 +77,61 @@ public class ExternalIndexService implements AutoCloseable {
       scheduler.scheduleWithFixedDelay( this::refresh, 0, POLLING_INTERVAL.toMillis(), TimeUnit.MILLISECONDS );
    }
 
-   public void requestRefresh() {
-      scheduler.execute( this::refresh );
+
+   public CompletableFuture<Integer> requestRefresh() {
+      return CompletableFuture.supplyAsync( this::refresh, scheduler );
    }
 
-   void refresh() {
+   public CompletableFuture<Integer> requestRebuild() {
+      return CompletableFuture.supplyAsync( () -> refresh( true ), scheduler );
+   }
+
+   int refresh() {
+      return refresh( false );
+   }
+
+   int refresh( final boolean rebuild ) {
+      final IndexProgress.Task task = progress.begin( "Indexing external Model sources" );
+      int indexedCount = 0;
+      try {
+         if ( rebuild ) {
+            cache.clear();
+         }
+         indexedCount = refreshIndex( rebuild );
+      } finally {
+         task.end( "Indexed " + indexedCount + " external Model files" );
+      }
+      return indexedCount;
+   }
+
+   private int refreshIndex( final boolean rebuild ) {
       final Set<URI> indexedFiles = new HashSet<>();
       boolean complete = true;
       for ( final ResolutionStrategy strategy : resolutionStrategyService.externalStrategies() ) {
          try {
             strategy.loadContents().takeWhile( file -> !Thread.currentThread().isInterrupted() )
-                  .forEach( file -> indexedFiles.add( update( file ) ) );
+                  .forEach( file -> indexedFiles.add( update( file, rebuild ) ) );
          } catch ( final RuntimeException exception ) {
             // Keep the previous entries of a temporarily unavailable source (e.g. offline) instead of dropping them
             complete = false;
-            LOG.warn( "[external-index] could not load contents of {}: ", strategy, exception);
+            LOG.warn( "[external-index] could not load contents of {}: ", strategy, exception );
          }
       }
       if ( Thread.currentThread().isInterrupted() ) {
-         return;
+         return indexedFiles.size();
       }
       if ( complete ) {
          index.retain( indexedFiles );
       }
       cache.store( index.files() );
       LOG.debug( "[external-index] indexed {} files", indexedFiles.size() );
+      return indexedFiles.size();
    }
 
-   private URI update( final AspectModelFile file ) {
+   private URI update( final AspectModelFile file, final boolean rebuild ) {
       final String contentHash = ModelFileIndex.contentHash( file.sourceRepresentation() );
       final ModelFileIndex fileIndex = index.get( file.sourceUri() )
-            .filter( existing -> existing.contentHash().equals( contentHash ) )
+            .filter( existing -> !rebuild && existing.contentHash().equals( contentHash ) )
             .orElseGet( () -> indexer.index( file.sourceUri(), file.sourceRepresentation() ) );
       index.put( fileIndex );
       return fileIndex.uri();
