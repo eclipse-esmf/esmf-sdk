@@ -20,8 +20,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 /**
  * Generated class for AspectWithPropertyWithPayloadName.
  */
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithPropertyWithPayloadName {
-
    private final String test;
 
    @JsonCreator

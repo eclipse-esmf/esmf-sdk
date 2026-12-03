@@ -29,6 +29,7 @@ import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultProperty;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultSubmodelElementList;
 
 public class IntegerCollectionMapper implements PropertyMapper<SubmodelElementList> {
+   @SuppressWarnings( "unchecked" )
    @Override
    public SubmodelElementList mapToAasProperty( final Type type, final Property property, final Context context ) {
       final List<? extends SubmodelElement> values = context.getRawPropertyValue()

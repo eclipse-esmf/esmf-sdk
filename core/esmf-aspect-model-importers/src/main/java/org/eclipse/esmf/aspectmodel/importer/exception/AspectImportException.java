@@ -13,7 +13,12 @@
 
 package org.eclipse.esmf.aspectmodel.importer.exception;
 
+import java.io.Serial;
+
 public class AspectImportException extends RuntimeException {
+   @Serial
+   private static final long serialVersionUID = -5276015839781361762L;
+
    public AspectImportException( final String message ) {
       super( message );
    }

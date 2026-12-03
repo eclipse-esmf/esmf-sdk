@@ -13,7 +13,12 @@
 
 package org.eclipse.esmf.metamodel.builder;
 
+import java.io.Serial;
+
 public class AspectModelBuildingException extends RuntimeException {
+   @Serial
+   private static final long serialVersionUID = -4594435737281335615L;
+
    public AspectModelBuildingException() {}
 
    public AspectModelBuildingException( final String message ) {

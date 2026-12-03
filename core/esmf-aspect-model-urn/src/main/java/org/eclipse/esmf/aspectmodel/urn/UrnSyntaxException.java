@@ -13,10 +13,13 @@
 
 package org.eclipse.esmf.aspectmodel.urn;
 
+import java.io.Serial;
+
 /**
  * Custom exception to be used when a URN identifying an Aspect Model is invalid.
  */
 public class UrnSyntaxException extends RuntimeException {
+   @Serial
    private static final long serialVersionUID = 1L;
 
    public static final String URN_IS_NULL_MESSAGE = "The URN may not be null.";

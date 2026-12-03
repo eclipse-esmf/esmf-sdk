@@ -51,7 +51,8 @@ public class ReaderRiotTurtle implements ReaderRIOT {
             .orElse( URI.create( "inmemory:stream" + in.hashCode() ) );
       final ParserProfile wrappedParserProfile = new TurtleParserProfile( parserProfile, syntaxTree, documentUri );
       final TurtleTokenizer tokenizer = new TurtleTokenizer( in, documentUri, wrappedParserProfile.getErrorHandler() );
-      final TurtleParser parser = TurtleParser.create( tokenizer, wrappedParserProfile, output );
+      final TurtleParser parser =
+            TurtleParser.create( tokenizer, wrappedParserProfile, output, context != null ? context : Context.emptyContext() );
       parser.parse();
    }
 
@@ -65,7 +66,8 @@ public class ReaderRiotTurtle implements ReaderRIOT {
             .orElseThrow( () -> new AspectLoadingException( "Document URI is not set in the context" ) );
       final ParserProfile wrappedParserProfile = new TurtleParserProfile( parserProfile, syntaxTree, documentUri );
       final Tokenizer tokenizer = TokenizerText.create().source( in ).errorHandler( wrappedParserProfile.getErrorHandler() ).build();
-      final TurtleParser parser = TurtleParser.create( tokenizer, wrappedParserProfile, output );
+      final TurtleParser parser =
+            TurtleParser.create( tokenizer, wrappedParserProfile, output, context );
       parser.parse();
    }
 }

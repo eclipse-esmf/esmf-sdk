@@ -20,6 +20,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -34,11 +35,11 @@ import org.eclipse.digitaltwin.aas4j.v3.dataformat.core.DeserializationException
 import org.eclipse.digitaltwin.aas4j.v3.dataformat.xml.XmlDeserializer;
 import org.eclipse.digitaltwin.aas4j.v3.model.AasSubmodelElements;
 import org.eclipse.digitaltwin.aas4j.v3.model.AbstractLangString;
-import org.eclipse.digitaltwin.aas4j.v3.model.Blob;
 import org.eclipse.digitaltwin.aas4j.v3.model.ConceptDescription;
 import org.eclipse.digitaltwin.aas4j.v3.model.DataSpecificationContent;
 import org.eclipse.digitaltwin.aas4j.v3.model.DataSpecificationIec61360;
 import org.eclipse.digitaltwin.aas4j.v3.model.DataTypeDefXsd;
+import org.eclipse.digitaltwin.aas4j.v3.model.DataTypeIec61360;
 import org.eclipse.digitaltwin.aas4j.v3.model.EmbeddedDataSpecification;
 import org.eclipse.digitaltwin.aas4j.v3.model.Environment;
 import org.eclipse.digitaltwin.aas4j.v3.model.Key;
@@ -69,6 +70,7 @@ import org.xml.sax.SAXException;
 
 import io.vavr.control.Try;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 class AspectModelAasGeneratorTest {
 
@@ -138,12 +140,98 @@ class AspectModelAasGeneratorTest {
             .singleElement()
             .satisfies( subModel -> assertThat( subModel.getSubmodelElements() )
                   .anySatisfy( sme -> assertThat( sme ).asInstanceOf( type( SubmodelElementList.class ) )
-                        .extracting( SubmodelElementList::getValue )
-                        .asInstanceOf( InstanceOfAssertFactories.LIST )
-                        .singleElement()
-                        .satisfies( element -> assertThat( element ).asInstanceOf( type( Blob.class ) )
-                              .extracting( Blob::getValue )
-                              .satisfies( blobData -> assertThat( new String( blobData ) ).isEqualTo( "1,2,3,4,5,6" ) ) ) ) );
+                        .satisfies( list -> {
+                           assertThat( list.getTypeValueListElement() ).isEqualTo( AasSubmodelElements.PROPERTY );
+                           assertThat( list.getValueTypeListElement() ).isEqualTo( DataTypeDefXsd.INT );
+                           assertThat( list.getValue() ).allSatisfy( element -> assertThat( element ).isInstanceOf( Property.class ) );
+                           assertThat( list.getValue() )
+                                 .extracting( element -> ( (Property) element ).getValue() )
+                                 .containsExactly( "1", "2", "3", "4", "5", "6" );
+                        } ) ) );
+   }
+
+   @Test
+   void generateAasxWithAspectDataForStringCollectionPreservesItemBoundaries() throws DeserializationException {
+      final Environment env = getAssetAdministrationShellFromAspectWithData( TestAspect.ASPECT_WITH_MULTIPLE_COLLECTIONS_OF_SIMPLE_TYPE );
+      assertThat( env.getSubmodels() )
+            .singleElement()
+            .satisfies( subModel -> {
+               assertThat( subModel.getSubmodelElements() )
+                     .anySatisfy( sme -> assertThat( sme ).asInstanceOf( type( SubmodelElementList.class ) )
+                           .satisfies( list -> {
+                              assertThat( list.getIdShort() ).isEqualTo( "testListInt" );
+                              assertThat( list.getTypeValueListElement() ).isEqualTo( AasSubmodelElements.PROPERTY );
+                              assertThat( list.getValueTypeListElement() ).isEqualTo( DataTypeDefXsd.INT );
+                              assertThat( list.getValue() )
+                                    .allSatisfy( element -> assertThat( element ).isInstanceOf( Property.class ) );
+                              assertThat( list.getValue() )
+                                    .extracting( element -> ( (Property) element ).getValue() )
+                                    .containsExactly( "1", "2", "3", "4", "5", "6" );
+                              assertThat( list.getValue() ).allSatisfy( element -> {
+                                 assertThat( element.getIdShort() ).isNull();
+                                 assertThat( element.getSemanticId() ).isNull();
+                              } );
+                           } ) )
+                     .anySatisfy( sme -> assertThat( sme ).asInstanceOf( type( SubmodelElementList.class ) )
+                           .satisfies( list -> {
+                              assertThat( list.getIdShort() ).isEqualTo( "testListString" );
+                              assertThat( list.getTypeValueListElement() ).isEqualTo( AasSubmodelElements.PROPERTY );
+                              assertThat( list.getValueTypeListElement() ).isEqualTo( DataTypeDefXsd.STRING );
+                              assertThat( list.getValue() )
+                                    .allSatisfy( element -> assertThat( element ).isInstanceOf( Property.class ) );
+                              assertThat( list.getValue() )
+                                    .extracting( element -> ( (Property) element ).getValue() )
+                                    .containsExactly( "a,b", "c" );
+                              assertThat( list.getValue() ).allSatisfy( element -> {
+                                 assertThat( element.getIdShort() ).isNull();
+                                 assertThat( element.getSemanticId() ).isNull();
+                              } );
+                           } ) );
+            } );
+   }
+
+   @Test
+   void generateAasxWithAspectDataForEmptyCollectionKeepsListType() throws DeserializationException {
+      final byte[] contentFromAspectWithData = getContentFromAspectWithData( TestAspect.ASPECT_WITH_COLLECTION_OF_SIMPLE_TYPE,
+            "{\"testList\": []}" );
+      final Environment env = loadAasx( contentFromAspectWithData );
+      assertThat( env.getSubmodels() )
+            .singleElement()
+            .satisfies( subModel -> assertThat( subModel.getSubmodelElements() )
+                  .anySatisfy( sme -> assertThat( sme ).asInstanceOf( type( SubmodelElementList.class ) )
+                        .satisfies( list -> {
+                           assertThat( list.getValue() ).isEmpty();
+                           assertThat( list.getTypeValueListElement() ).isEqualTo( AasSubmodelElements.PROPERTY );
+                        } ) ) );
+   }
+
+   @Test
+   void generateAasxWithAspectDataForEmptyCollectionIsSchemaValid() {
+      final byte[] contentFromAspectWithData = getContentFromAspectWithData( TestAspect.ASPECT_WITH_COLLECTION_OF_SIMPLE_TYPE,
+            "{\"testList\": []}" );
+      validate( new ByteArrayInputStream( contentFromAspectWithData ) );
+   }
+
+   @Test
+   void generateAasxWithAspectDataForEmptyCollectionOfEntityKeepsListType() throws DeserializationException {
+      final byte[] contentFromAspectWithData = getContentFromAspectWithData( TestAspect.ASPECT_WITH_ENTITY_LIST,
+            "{\"testList\": []}" );
+      final Environment env = loadAasx( contentFromAspectWithData );
+      assertThat( env.getSubmodels() )
+            .singleElement()
+            .satisfies( subModel -> assertThat( subModel.getSubmodelElements() )
+                  .anySatisfy( sme -> assertThat( sme ).asInstanceOf( type( SubmodelElementList.class ) )
+                        .satisfies( list -> {
+                           assertThat( list.getValue() ).isEmpty();
+                           assertThat( list.getTypeValueListElement() ).isEqualTo( AasSubmodelElements.SUBMODEL_ELEMENT_COLLECTION );
+                        } ) ) );
+   }
+
+   @Test
+   void generateAasxWithAspectDataForEmptyCollectionOfEntityIsSchemaValid() {
+      final byte[] contentFromAspectWithData = getContentFromAspectWithData( TestAspect.ASPECT_WITH_ENTITY_LIST,
+            "{\"testList\": []}" );
+      validate( new ByteArrayInputStream( contentFromAspectWithData ) );
    }
 
    @Test
@@ -297,6 +385,34 @@ class AspectModelAasGeneratorTest {
             "urn:samm:org.eclipse.esmf.test:1.0.0#testProperty", env );
 
       assertThat( ( (DataSpecificationIec61360) dataSpecificationContent ).getUnit() ).isEqualTo( "percent" );
+   }
+
+   @Test
+   void testDataTypesWithAndWithoutUnit() throws DeserializationException {
+      final Environment env = getAssetAdministrationShellFromAspect( TestAspect.ASPECT_WITH_DATA_TYPES );
+
+      final Map<String, DataTypeIec61360> expectedDataTypes = Map.of(
+            "decimalWithoutUnitProperty", DataTypeIec61360.REAL_COUNT,
+            "decimalDurationWithUnitProperty", DataTypeIec61360.REAL_MEASURE,
+            "floatEnumerationProperty", DataTypeIec61360.REAL_COUNT,
+            "floatQuantifiableWithUnitProperty", DataTypeIec61360.REAL_MEASURE,
+            "floatWithoutUnitProperty", DataTypeIec61360.REAL_COUNT,
+            "decimalMeasureWithUnitProperty", DataTypeIec61360.REAL_MEASURE,
+            "integerWithoutUnitProperty", DataTypeIec61360.INTEGER_COUNT,
+            "integerMeasureWithUnitProperty", DataTypeIec61360.INTEGER_MEASURE );
+
+      expectedDataTypes.forEach( ( property, dataType ) -> {
+         final DataSpecificationIec61360 dataSpecification = (DataSpecificationIec61360) env.getConceptDescriptions().stream()
+               .filter( conceptDescription -> conceptDescription.getIdShort().equals( property ) )
+               .findFirst()
+               .get()
+               .getEmbeddedDataSpecifications()
+               .stream()
+               .findFirst()
+               .get()
+               .getDataSpecificationContent();
+         assertThat( dataSpecification.getDataType() ).as( property ).isEqualTo( dataType );
+      } );
    }
 
    @Test
@@ -649,6 +765,17 @@ class AspectModelAasGeneratorTest {
    }
 
    @Test
+   void testSubmodelElementListDirectScalarChildHasNoSemanticId() throws DeserializationException {
+      final Environment env = getAssetAdministrationShellFromAspect( TestAspect.ASPECT_WITH_COLLECTION_OF_SIMPLE_TYPE );
+      final SubmodelElementList sml = (SubmodelElementList) env.getSubmodels().getFirst().getSubmodelElements().getFirst();
+
+      assertThat( sml.getSemanticId() ).isNotNull();
+      assertThat( sml.getValue() )
+            .singleElement()
+            .satisfies( child -> assertThat( child.getSemanticId() ).isNull() );
+   }
+
+   @Test
    void testGeneratedShellHasGlobalAssetId() throws DeserializationException {
       final Environment env = getAssetAdministrationShellFromAspect( TestAspect.ASPECT_WITH_PROPERTY );
 
@@ -757,6 +884,16 @@ class AspectModelAasGeneratorTest {
 
       assertThat( embeddedDataSpecifications ).as( "There is no EmbeddedDataSpecification" ).isNotEmpty();
       return embeddedDataSpecifications.stream().findFirst().get().getDataSpecificationContent();
+   }
+
+   private byte[] getContentFromAspectWithData( final TestAspect testAspect, final String data ) {
+      final Aspect aspect = TestResources.load( testAspect ).aspect();
+      final JsonNode aspectData = new JsonMapper().readTree( data );
+      final AasGenerationConfig config = AasGenerationConfigBuilder.builder()
+            .format( AasFileFormat.XML )
+            .aspectData( aspectData )
+            .build();
+      return new AspectModelAasGenerator( aspect, config ).getContent();
    }
 
    private Environment getAssetAdministrationShellFromAspect( final TestAspect testAspect ) throws DeserializationException {

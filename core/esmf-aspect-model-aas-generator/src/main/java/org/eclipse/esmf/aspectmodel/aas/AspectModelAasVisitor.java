@@ -35,7 +35,6 @@ import org.eclipse.esmf.metamodel.Entity;
 import org.eclipse.esmf.metamodel.EntityInstance;
 import org.eclipse.esmf.metamodel.ModelElement;
 import org.eclipse.esmf.metamodel.Property;
-import org.eclipse.esmf.metamodel.Scalar;
 import org.eclipse.esmf.metamodel.ScalarValue;
 import org.eclipse.esmf.metamodel.Type;
 import org.eclipse.esmf.metamodel.characteristic.Code;
@@ -87,7 +86,6 @@ import org.eclipse.digitaltwin.aas4j.v3.model.ValueReferencePair;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultAdministrativeInformation;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultAssetAdministrationShell;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultAssetInformation;
-import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultBlob;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultConceptDescription;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultDataSpecificationIec61360;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultEmbeddedDataSpecification;
@@ -132,7 +130,7 @@ public class AspectModelAasVisitor implements AspectVisitor<Environment, Context
    private static final Map<Resource, DataTypeIec61360> TYPE_MAP =
          ImmutableMap.<Resource, DataTypeIec61360>builder()
                .put( XSD.xboolean, DataTypeIec61360.BOOLEAN )
-               .put( XSD.decimal, DataTypeIec61360.INTEGER_MEASURE )
+               .put( XSD.decimal, DataTypeIec61360.REAL_MEASURE )
                .put( XSD.integer, DataTypeIec61360.INTEGER_MEASURE )
                .put( XSD.xfloat, DataTypeIec61360.REAL_MEASURE )
                .put( XSD.xdouble, DataTypeIec61360.REAL_MEASURE )
@@ -596,7 +594,7 @@ public class AspectModelAasVisitor implements AspectVisitor<Environment, Context
       return new DefaultDataSpecificationIec61360.Builder()
             .definition( definitions( definitionsProperty, property.getPreferredNames(), property.getName() ) )
             .preferredName( preferredNames )
-            .dataType( mapIec61360DataType( property.getCharacteristic() ) )
+            .dataType( mapCharacteristicIec61360DataType( property.getCharacteristic() ) )
             .build();
    }
 
@@ -644,13 +642,30 @@ public class AspectModelAasVisitor implements AspectVisitor<Environment, Context
             characteristic.flatMap( Characteristic::getDataType ).map( Type::getUrn ).orElse( RdfDatatypeUris.LANG_STRING ) );
    }
 
-   private DataTypeIec61360 mapIec61360DataType( final Characteristic characteristic ) {
-      return mapIec61360DataType( Optional.of( characteristic ) );
-   }
-
    private DataTypeIec61360 mapIec61360DataType( final String urn ) {
       final Resource resource = ResourceFactory.createResource( urn );
       return TYPE_MAP.getOrDefault( resource, DataTypeIec61360.STRING );
+   }
+
+   /**
+    * Measure types require a unit in AAS (AASc-3a-009). Without a unit, the matching count type is
+    * used.
+    */
+   private DataTypeIec61360 mapCharacteristicIec61360DataType( final Optional<Characteristic> characteristic ) {
+      final DataTypeIec61360 dataType = mapIec61360DataType( characteristic );
+      final boolean hasUnit = characteristic
+            .filter( Quantifiable.class::isInstance )
+            .map( Quantifiable.class::cast )
+            .flatMap( Quantifiable::getUnit )
+            .isPresent();
+      if ( hasUnit ) {
+         return dataType;
+      }
+      return switch ( dataType ) {
+         case REAL_MEASURE -> DataTypeIec61360.REAL_COUNT;
+         case INTEGER_MEASURE -> DataTypeIec61360.INTEGER_COUNT;
+         default -> dataType;
+      };
    }
 
    private void createSubmodelElement( final SubmodelElementBuilder op, final Context context ) {
@@ -709,7 +724,7 @@ public class AspectModelAasVisitor implements AspectVisitor<Environment, Context
                .idShort( AasIdShort.from( listIdShort != null ? listIdShort : property.getName() ) )
                .displayName( LangStringMapper.NAME.map( property.getPreferredNames() ) )
                .description( LangStringMapper.TEXT.map( property.getDescriptions() ) )
-               .value( List.of( clearDirectListChildIdShort( value ) ) )
+               .value( List.of( clearDirectListChildIdShortAndSemanticId( value, dataTypeDefXsd != null ) ) )
                .typeValueListElement( SubmodelToAspectUtils.submodelElementType( value ) )
                .valueTypeListElement( dataTypeDefXsd )
                .supplementalSemanticIds( buildGlobalReferenceForSeeReferences( collection ) )
@@ -734,15 +749,16 @@ public class AspectModelAasVisitor implements AspectVisitor<Environment, Context
                         .map( ArrayNode.class::cast )
                         .map( arrayNode -> ( final Property property ) -> {
                            final List<SubmodelElement> values =
-                                 clearDirectListChildIdShorts( getValues( collection, property, context, arrayNode ) );
+                                 clearDirectListChildIdShortsAndSemanticIds( collection, getValues( property, context, arrayNode ) );
                            final String propertyUrn = DEFAULT_MAPPER.determineIdentifierFor( property );
                            return new DefaultSubmodelElementList.Builder()
                                  .idShort( AasIdShort.from( listIdShort != null ? listIdShort : property.getName() ) )
                                  .displayName( LangStringMapper.NAME.map( property.getPreferredNames() ) )
                                  .description( LangStringMapper.TEXT.map( property.getDescriptions() ) )
                                  .value( values )
-                                 .typeValueListElement(
-                                       values.isEmpty() ? null : SubmodelToAspectUtils.submodelElementType( values.getFirst() ) )
+                                 .typeValueListElement( values.isEmpty()
+                                       ? inferEmptyListElementType( property, context )
+                                       : SubmodelToAspectUtils.submodelElementType( values.getFirst() ) )
                                  .valueTypeListElement( dataTypeDefXsd )
                                  .orderRelevant( collection.isOrdered() )
                                  .semanticId( buildReferenceForCollection( propertyUrn ) )
@@ -756,37 +772,40 @@ public class AspectModelAasVisitor implements AspectVisitor<Environment, Context
       return context.getEnvironment();
    }
 
-   private SubmodelElement clearDirectListChildIdShort( final SubmodelElement submodelElement ) {
+   private SubmodelElement clearDirectListChildIdShortAndSemanticId( final SubmodelElement submodelElement, final boolean isScalar ) {
       submodelElement.setIdShort( null );
+      if ( isScalar ) {
+         submodelElement.setSemanticId( null );
+      }
       return submodelElement;
    }
 
-   private List<SubmodelElement> clearDirectListChildIdShorts( final List<SubmodelElement> submodelElements ) {
-      submodelElements.forEach( this::clearDirectListChildIdShort );
+   private <T extends Collection> List<SubmodelElement> clearDirectListChildIdShortsAndSemanticIds( final T collection,
+         final List<SubmodelElement> submodelElements ) {
+      final boolean isScalar = collection.getDataType().map( Type::isScalar ).orElse( false );
+      submodelElements.forEach( element -> clearDirectListChildIdShortAndSemanticId( element, isScalar ) );
       return submodelElements;
    }
 
-   private <T extends Collection> List<SubmodelElement> getValues( final T collection, final Property property, final Context context,
-         final ArrayNode arrayNode ) {
-      return collection.getDataType()
-            .map( dataType -> {
-               if ( Scalar.class.isAssignableFrom( dataType.getClass() ) ) {
-                  return List.of( (SubmodelElement) new DefaultBlob.Builder().value( StreamSupport.stream( arrayNode.spliterator(), false )
-                        .map( node -> node.isValueNode() ? node.asString() : node.toString() )
-                        .collect( Collectors.joining( "," ) )
-                        .getBytes( StandardCharsets.UTF_8 ) )
-                        .contentType( "text/plain" ).build() );
-               } else {
-                  final List<SubmodelElement> values = StreamSupport.stream( arrayNode.spliterator(), false )
-                        .map( node -> {
-                           context.iterate( property );
-                           return decideOnMapping( property, context );
-                        } )
-                        .toList();
-                  context.finishIteration( property );
-                  return values;
-               }
-            } ).orElseGet( List::of );
+   // An empty list has no data to derive the child type from, so the type is taken from the mapping of
+   // the list's
+   // property. A separate context is used so that this mapping does not alter the state of the current
+   // visit.
+   private AasSubmodelElements inferEmptyListElementType( final Property property, final Context context ) {
+      final Context templateContext = new Context( context.getEnvironment(), new DefaultSubmodel.Builder().build() );
+      templateContext.setProperty( property );
+      return SubmodelToAspectUtils.submodelElementType( decideOnMapping( property, templateContext ) );
+   }
+
+   private List<SubmodelElement> getValues( final Property property, final Context context, final ArrayNode arrayNode ) {
+      final List<SubmodelElement> values = StreamSupport.stream( arrayNode.spliterator(), false )
+            .map( _ -> {
+               context.iterate( property );
+               return decideOnMapping( property, context );
+            } )
+            .toList();
+      context.finishIteration( property );
+      return values;
    }
 
    // Either will be mapped by adding both the left and the right side to the SubmodelTemplate.
@@ -891,7 +910,7 @@ public class AspectModelAasVisitor implements AspectVisitor<Environment, Context
       if ( embeddedDataSpecification.stream().findFirst().isPresent() ) {
          final DataSpecificationIec61360 dataSpecificationContent =
                (DataSpecificationIec61360) embeddedDataSpecification.stream().findFirst().get().getDataSpecificationContent();
-         dataSpecificationContent.setDataType( mapIec61360DataType( enumeration ) );
+         dataSpecificationContent.setDataType( mapCharacteristicIec61360DataType( Optional.of( enumeration ) ) );
          final List<ValueReferencePair> valueReferencePairs =
                enumeration.getValues().stream()
                      .map( enumerationValue -> {

@@ -49,6 +49,7 @@ public class PropertyChain<C, P> extends DefaultProperty implements PropertyType
 
    private final List<PropertyChainElementAccessor<Object>> chainElementAccessors;
 
+   @SuppressWarnings( "unchecked" )
    PropertyChain( final List<? extends StaticProperty<? extends Object, ? extends Object>> properties,
          final StaticProperty<? extends Object, P> lastProperty ) {
       super( MetaModelBaseAttributes.fromModelElement( lastProperty ),
@@ -72,8 +73,9 @@ public class PropertyChain<C, P> extends DefaultProperty implements PropertyType
     *
     * @param properties the properties of the chain
     */
+   @SuppressWarnings( "unchecked" )
    public PropertyChain( final List<? extends StaticProperty<?, ?>> properties ) {
-      this( properties.subList( 0, properties.size() - 1 ), (StaticProperty<? extends Object, P>) properties.getLast() );
+      this( properties.subList( 0, properties.size() - 1 ), (StaticProperty<?, P>) properties.getLast() );
    }
 
    /**
@@ -84,6 +86,7 @@ public class PropertyChain<C, P> extends DefaultProperty implements PropertyType
     * @param <T> the type of the property
     * @return the property chain builder
     */
+   @SuppressWarnings( "unchecked" )
    public static <F, T> PropertyChainBuilder.SingleBuilder<F, T> from( final StaticProperty<F, T> firstProperty ) {
       return new PropertyChainBuilder.SingleBuilder<>( List.of( (StaticProperty<?, Object>) firstProperty ) );
    }
@@ -97,6 +100,7 @@ public class PropertyChain<C, P> extends DefaultProperty implements PropertyType
     * @param <C> the type of the container containing the property value(s)
     * @return the property chain builder
     */
+   @SuppressWarnings( "unchecked" )
    public static <F, T, C extends Optional<T>> PropertyChainBuilder.OptionalBuilder<F, C, T> fromOptional(
          final StaticContainerProperty<F, T, C> firstProperty ) {
       return new PropertyChainBuilder.OptionalBuilder<>( List.of( (StaticProperty) firstProperty ) );
@@ -112,11 +116,13 @@ public class PropertyChain<C, P> extends DefaultProperty implements PropertyType
     * @param <C> the type of the collection containing the property value(s)
     * @return the property chain builder
     */
+   @SuppressWarnings( "unchecked" )
    public static <F, T, C extends Collection<T>> PropertyChainBuilder.CollectionBuilder<F, C, T> fromCollection(
          final StaticContainerProperty<F, T, C> firstProperty ) {
       return new PropertyChainBuilder.CollectionBuilder<>( List.of( (StaticProperty) firstProperty ) );
    }
 
+   @SuppressWarnings( "unchecked" )
    private PropertyAccessor<C, P> getAccessor() {
       return ( final C object ) -> {
          Object currentValue = object;
@@ -168,6 +174,7 @@ public class PropertyChain<C, P> extends DefaultProperty implements PropertyType
     * @param <T> the type of the first property
     * @return the first property of the chain
     */
+   @SuppressWarnings( "unchecked" )
    public <T> StaticProperty<C, T> getFirstProperty() {
       return (StaticProperty<C, T>) properties.getFirst();
    }
@@ -176,6 +183,7 @@ public class PropertyChain<C, P> extends DefaultProperty implements PropertyType
     * @param <T> the type containing the last property
     * @return the last property of the chain
     */
+   @SuppressWarnings( "unchecked" )
    public <T> StaticProperty<T, P> getLastProperty() {
       return (StaticProperty<T, P>) properties.getLast();
    }

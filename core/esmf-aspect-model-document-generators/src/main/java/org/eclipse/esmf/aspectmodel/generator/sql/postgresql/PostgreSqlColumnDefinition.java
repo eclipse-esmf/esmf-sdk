@@ -15,6 +15,9 @@ package org.eclipse.esmf.aspectmodel.generator.sql.postgresql;
 
 import java.util.Optional;
 
+import org.eclipse.esmf.aspectmodel.generator.sql.SqlColumnDefinition;
+
+import org.jspecify.annotations.NonNull;
 import io.soabase.recordbuilder.core.RecordBuilder;
 
 /**
@@ -26,14 +29,20 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * @param comment an optional comment for the column
  */
 @RecordBuilder
+@SuppressWarnings( "unchecked" )
 public record PostgreSqlColumnDefinition(
       String name,
       PostgreSqlType type,
       boolean nullable,
       Optional<String> comment
-) {
+) implements SqlColumnDefinition<PostgreSqlType, PostgreSqlColumnDefinition> {
    @Override
-   public String toString() {
+   public PostgreSqlType type() {
+      return type;
+   }
+
+   @Override
+   public @NonNull String toString() {
       return "%s %s%s".formatted( name(), type(), nullable ? "" : " NOT NULL" );
    }
 }

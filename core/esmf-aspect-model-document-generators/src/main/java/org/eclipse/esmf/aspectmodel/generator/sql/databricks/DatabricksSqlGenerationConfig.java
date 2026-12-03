@@ -15,6 +15,7 @@ package org.eclipse.esmf.aspectmodel.generator.sql.databricks;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.eclipse.esmf.aspectmodel.generator.sql.SqlGenerationConfig;
 
@@ -34,18 +35,30 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * @param decimalScale the scale to use for decimal columns, see <a href=
  *        "https://docs.databricks.com/en/sql/language-manual/data-types/decimal-type.html">DECIMAL
  *        type</a> for more info.
- * @param customColumns custom columns to add to the table
+ * @param inlineScalarCollections whether to inline scalar collections into a single column
+ * @param customColumns custom columns to add to the table (for
+ *        {@link SqlGenerationConfig.MappingStrategy#DENORMALIZED})
+ * @param customColumnsPerTable custom columns to add to each table, indexed by table name (for
+ *        {@link SqlGenerationConfig.MappingStrategy#NORMALIZED})
+ * @param tableConstraints SQL table constraints to add to the table (for
+ *        {@link SqlGenerationConfig.MappingStrategy#DENORMALIZED})
+ * @param tableConstraintsPerTable SQL table constraints to add to each table, indexed by table name
+ *        (for {@link SqlGenerationConfig.MappingStrategy#NORMALIZED})
  */
 @RecordBuilder
 public record DatabricksSqlGenerationConfig(
       String createTableCommandPrefix,
-      boolean includeTableComment,
-      boolean includeColumnComments,
+      Boolean includeTableComment,
+      Boolean includeColumnComments,
       Locale commentLanguage,
       int decimalPrecision,
       int decimalScale,
-      List<DatabricksColumnDefinition> customColumns
-) implements SqlGenerationConfig.DialectSpecificConfig {
+      Boolean inlineScalarCollections,
+      List<DatabricksColumnDefinition> customColumns,
+      Map<String, List<DatabricksColumnDefinition>> customColumnsPerTable,
+      List<DatabricksConstraint> tableConstraints,
+      Map<String, List<DatabricksConstraint>> tableConstraintsPerTable
+) implements SqlGenerationConfig.DialectSpecificConfig<DatabricksType, DatabricksColumnDefinition, DatabricksConstraint> {
    public static final String DEFAULT_TABLE_COMMAND_PREFIX = "CREATE TABLE IF NOT EXISTS";
    // As defined in https://docs.databricks.com/en/sql/language-manual/data-types/decimal-type.html
    public static final int DECIMAL_DEFAULT_PRECISION = 10;
@@ -55,16 +68,18 @@ public record DatabricksSqlGenerationConfig(
    public static final int DECIMAL_DEFAULT_SCALE = 0;
    public static final boolean DEFAULT_INCLUDE_TABLE_COMMENT = true;
    public static final boolean DEFAULT_INCLUDE_COLUMN_COMMENTS = true;
+   public static final boolean DEFAULT_INLINE_SCALAR_COLLECTIONS = false;
    public static final Locale DEFAULT_COMMENT_LANGUAGE = Locale.ENGLISH;
-
-   public DatabricksSqlGenerationConfig() {
-      this( DEFAULT_TABLE_COMMAND_PREFIX, DEFAULT_INCLUDE_TABLE_COMMENT, DEFAULT_INCLUDE_COLUMN_COMMENTS, DEFAULT_COMMENT_LANGUAGE,
-            DECIMAL_DEFAULT_PRECISION, DECIMAL_DEFAULT_SCALE, List.of() );
-   }
 
    public DatabricksSqlGenerationConfig {
       if ( createTableCommandPrefix == null ) {
          createTableCommandPrefix = DEFAULT_TABLE_COMMAND_PREFIX;
+      }
+      if ( includeTableComment == null ) {
+         includeTableComment = DEFAULT_INCLUDE_TABLE_COMMENT;
+      }
+      if ( includeColumnComments == null ) {
+         includeColumnComments = DEFAULT_INCLUDE_COLUMN_COMMENTS;
       }
       if ( decimalPrecision <= 0 ) {
          decimalPrecision = DECIMAL_DEFAULT_PRECISION;
@@ -81,8 +96,20 @@ public record DatabricksSqlGenerationConfig(
       if ( commentLanguage == null ) {
          commentLanguage = DEFAULT_COMMENT_LANGUAGE;
       }
+      if ( inlineScalarCollections == null ) {
+         inlineScalarCollections = DEFAULT_INLINE_SCALAR_COLLECTIONS;
+      }
+      if ( tableConstraints == null ) {
+         tableConstraints = List.of();
+      }
+      if ( tableConstraintsPerTable == null ) {
+         tableConstraintsPerTable = Map.of();
+      }
       if ( customColumns == null ) {
          customColumns = List.of();
+      }
+      if ( customColumnsPerTable == null ) {
+         customColumnsPerTable = Map.of();
       }
    }
 }

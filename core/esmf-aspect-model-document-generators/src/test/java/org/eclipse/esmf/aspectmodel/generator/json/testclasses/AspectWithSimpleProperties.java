@@ -23,8 +23,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 /**
  * Generated class for AspectWithSimpleTypes.
  */
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithSimpleProperties {
-
    private final String testString;
 
    private final Integer testInt;

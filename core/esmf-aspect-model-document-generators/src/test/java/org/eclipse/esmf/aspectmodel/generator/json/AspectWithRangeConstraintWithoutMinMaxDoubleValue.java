@@ -21,8 +21,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 /**
  * Generated class for Test Aspect.
  */
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithRangeConstraintWithoutMinMaxDoubleValue {
-
    private final Double doubleProperty;
 
    @JsonCreator

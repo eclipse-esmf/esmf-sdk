@@ -13,16 +13,20 @@
 
 package org.eclipse.esmf.aspectmodel;
 
+import java.io.Serial;
 import java.net.URI;
 
 import org.apache.jena.rdf.model.Resource;
 
 /**
- * Failure to parse a RDF literal
+ * Failure to parse an RDF literal
  */
 public class ValueParsingException extends RuntimeException {
-   private final Resource type;
-   private final Object value;
+   @Serial
+   private static final long serialVersionUID = 2075659252587282802L;
+
+   private final transient Resource type;
+   private final transient Object value;
    private long line;
    private long column;
    private URI sourceLocation;

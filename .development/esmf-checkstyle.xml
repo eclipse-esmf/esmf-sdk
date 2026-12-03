@@ -29,6 +29,10 @@
   </module>
 
   <module name="TreeWalker">
+    <module name="MatchXpath">
+       <property name="query" value="//VARIABLE_DEF[./IDENT[@text='serialVersionUID'] and not(./MODIFIERS/ANNOTATION/IDENT[@text='Serial'])]"/>
+       <message key="matchxpath.match" value="serialVersionUID must be annotated with @Serial."/>
+    </module>
     <module name="UnusedImports"/>
     <module name="UnusedLocalVariable"/>
     <module name="OuterTypeFilename"/>

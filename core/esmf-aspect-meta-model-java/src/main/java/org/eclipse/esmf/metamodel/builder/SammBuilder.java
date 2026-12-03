@@ -29,6 +29,8 @@ import java.util.Optional;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import org.apache.jena.rdf.model.Resource;
+
 import org.eclipse.esmf.aspectmodel.loader.MetaModelBaseAttributes;
 import org.eclipse.esmf.aspectmodel.loader.ValueInstantiator;
 import org.eclipse.esmf.aspectmodel.urn.AspectModelUrn;
@@ -103,8 +105,6 @@ import org.eclipse.esmf.metamodel.impl.DefaultEntityInstance;
 import org.eclipse.esmf.metamodel.impl.DefaultProperty;
 import org.eclipse.esmf.metamodel.impl.DefaultScalarValue;
 
-import org.apache.jena.rdf.model.Resource;
-
 /**
  * Builder for SAMM elements.
  */
@@ -122,7 +122,7 @@ public class SammBuilder {
       protected final java.util.Set<LangString> descriptions = new HashSet<>();
       protected final java.util.List<String> see = new ArrayList<>();
 
-      @SuppressWarnings( "unchecked" )
+      @SuppressWarnings( { "unchecked", "this-escape" } )
       public Builder( final Class<?> selfType ) {
          myself = (SELF) selfType.cast( this );
       }

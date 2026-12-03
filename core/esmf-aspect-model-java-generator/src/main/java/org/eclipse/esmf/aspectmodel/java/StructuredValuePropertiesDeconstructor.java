@@ -42,6 +42,7 @@ public class StructuredValuePropertiesDeconstructor {
     *
     * @param element the element that has Properties
     */
+   @SuppressWarnings( "this-escape" )
    public StructuredValuePropertiesDeconstructor( final HasProperties element ) {
       deconstructionSets = deconstructProperties( element );
       allProperties = getAllProperties( deconstructionSets );

@@ -61,6 +61,7 @@ class ModelsRootTest {
       assertThat( result ).isNotPresent();
    }
 
+   @SuppressWarnings( "unchecked" )
    private static Optional<File> invokeResolveByCanonicalPath( final Path path ) throws Exception {
       final Method method = ModelsRoot.class.getDeclaredMethod( "resolveByCanonicalPath", Path.class );
       method.setAccessible( true );

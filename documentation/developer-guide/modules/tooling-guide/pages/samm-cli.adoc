@@ -83,7 +83,9 @@ of model resolution] for more information.
 .3+| [[help]] help <commands...>   | Get help for a list of subcommands                                                      | `samm help aspect`
                                    |                                                                                         | `samm help aspect to svg`
                                    |                                                                                         | `samm help aspect validate`
-.2+| [[aspect-validate]] aspect <model> validate | Validate Aspect Model                                                     | `samm aspect AspectModel.ttl validate`
+.2+| [[aspect-validate]] aspect <model>... validate | Validate Aspect Models. +
+                                    Each input is loaded and validated independently, including its resolved dependencies.
+                                    Processing stops at the first input that fails validation.                               | `samm aspect AspectModel1.ttl AspectModel2.ttl validate`
                                    | _--custom-resolver_ : use an external resolver for the resolution of the model elements | `samm aspect AspectModel.ttl validate --custom-resolver myresolver.sh`
 .3+| [[aspect-prettyprint]] aspect <model> prettyprint | Pretty-print Aspect Model                                           | `samm aspect AspectModel.ttl prettyprint`
                                    | _--output, -o_ : the output will be saved to the given file                             | `samm aspect AspectModel.ttl prettyprint -o c:\Results\PrettyPrinted.ttl`
@@ -204,26 +206,32 @@ of model resolution] for more information.
                                        `gYearMonth`, and `gMonthDay`. Model example values take precedence unless
                                        `--ignore-example-value` is also set.                                                  | `samm aspect AspectModel.ttl to parquet --random-timestamp`
                                    | _--ignore-example-value_ : Ignore example values defined in the Aspect Model and generate
-                                       random values for all Properties                                                      |
+                                       random values for all Properties                                                       |
                                    | _--compression-codec_ : Compression codec for the Parquet file. Valid values are
                                        `uncompressed`, `snappy`, `gzip`, `lzo`, `brotli`, `lz4`, `zstd`, and `lz4_raw`
                                        (default: `snappy`). See the
                                        https://parquet.apache.org/docs/file-format/data-pages/compression/#codecs[Apache Parquet codec reference]
-                                       for details.                                                                         | `samm aspect AspectModel.ttl to parquet --compression-codec gzip`
+                                       for details.                                                                          | `samm aspect AspectModel.ttl to parquet --compression-codec gzip`
 .3+| [[aspect-to-jsonld]] aspect <model> to jsonld | Generate JSON-LD representation of an Aspect Model                      | `samm aspect AspectModel.ttl to jsonld`
                                    | _--output, -o_ : output file path (default: stdout)                                     |
+                                   | _--custom-resolver_ : use an external resolver for the resolution of the model elements |
+.3+| [[aspect-to-protobuf]] aspect <model> to protobuf | Generate a self-contained proto3 message schema for an Aspect Model | `samm aspect AspectModel.ttl to protobuf`
+                                   | _--output, -o_ : output file path (default: stdout; `-` also selects stdout)            | `samm aspect AspectModel.ttl to protobuf -o AspectModel.proto`
                                    | _--custom-resolver_ : use an external resolver for the resolution of the model elements |
 .4+| [[aspect-to-schema]] aspect <model> to schema | Generate JSON schema for an Aspect Model                                | `samm aspect AspectModel.ttl to schema`
                                    | _--output, -o_ : output file path (default: stdout)                                     |
                                    | _--language, -l_ : The language from the model for which a JSON schema should be
                                        generated (default: en)                                                               | `samm aspect AspectModel.ttl to schema -l de`
                                    | _--custom-resolver_ : use an external resolver for the resolution of the model elements |
-.11+| [[aspect-to-sql]] aspect <model> to sql | Generate SQL script that sets up a table for data for this Aspect            | `samm aspect AspectModel.ttl to sql`
+.15+| [[aspect-to-sql]] aspect <model> to sql | Generate SQL script that sets up a table for data for this Aspect. For
+                                     details about the mapping also see xref:tooling-guide:java-code-generation.adoc#generating-sql[Generating SQL].
+                                                                                                                             | `samm aspect AspectModel.ttl to sql`
                                    | _--output, -o_ : output file path (default: stdout)                                     |
                                    | _--language, -l_ : The language from the model to use for generated comments            |
                                    | _--dialect, -d_ : The SQL dialect to generate for: `databricks` or `postgresql`
-                                     (default: `databricks`)                                                               |
-                                   | _--mapping-strategy, -s_ : The mapping strategy to use (default: `denormalized`)        |
+                                     (default: `databricks`)                                                                 |
+                                   | _--mapping-strategy, -s_ : The mapping strategy to use: `denormalized` or `normalized`
+                                     (default: `denormalized`)                                                               |
                                    | _--include-table-comment, -tc_ : Include table comment in the generated SQL script
                                      (default: `true`)                                                                       |
                                    | _--include-column-comments, -cc_ : Include column comments in the generated SQL
@@ -232,9 +240,24 @@ of model resolution] for more information.
                                      commands (default: `CREATE TABLE IF NOT EXISTS`)                                        |
                                    | _--decimal-precision, -dp_ : The precision to use for decimal columns (default: 10).    |
                                    | _--decimal-scale, -ds_ : The scale to use for decimal columns (default: 0).             |
+                                   | _--inline-scalar-collections_ : Properties with scalar collections are turned to a
+                                     single column with array type instead of separate table. This is used in conjunction
+                                     with the _normalized_ mapping strategy.                                                 | `samm aspect AspectModel.ttl to sql --mapping-strategy normalized --inline-scalar-collections`
                                    | _--custom-column, -col_ : Additional custom column definition
                                      following the pattern `column_name DATATYPE [NOT NULL] [COMMENT 'custom']`. This
-                                     parameter can be repeated for multiple columns.                                         | `samm aspect AspectModel.ttl to sql --custom-column "column_name STRING NOT NULL COMMENT 'custom'"`
+                                     parameter can be repeated for multiple columns. This is used in conjunction with the
+                                     _denormalized_ mapping strategy.                                                        | `samm aspect AspectModel.ttl to sql --custom-column "column_name STRING NOT NULL COMMENT 'custom'"`
+                                   | _--custom-columns-for-table_ : Additional custom column definition(s) for a named table
+                                     following the pattern `table_name=columndef[;columndef]` where columndef follows the
+                                     pattern `column_name DATATYPE [NOT NULL] [COMMENT 'custom']`. This is used in
+                                     conjunction with the _normalized_ mapping strategy.                                     | `samm aspect AspectModel.ttl to sql --mapping-strategy normalized --custom-columns-for-table "table_name=column_name1 STRING NOT NULL COMMENT 'custom';column_name2 INT NOT NULL"`
+                                   | _--table-constraint_ : SQL table constraint inserted verbatim into the CREATE TABLE
+                                     definition. Repeat for multiple constraints. Syntax and referenced columns are not
+                                     validated; use syntax supported by the selected dialect. This is used in conjunction
+                                     with the _denormalized_ mapping strategy.                                               | `samm aspect AspectModel.ttl to sql --dialect postgresql --table-constraint "PRIMARY KEY (id)" --table-constraint "CHECK (amount > 0)"`
+                                   | _--table-constraints-for-table_ : SQL table constraint(s) inserted verbatim into the
+                                     CREATE TABLE definition for a named table. Specify multiple contraints separated using
+                                     `;`. This is used in conjunction with the _normalized_ mapping strategy.                | `samm aspect AspectModel.ttl to sql --mapping-strategy normalized --table-constraints-for-table "table_name=PRIMARY KEY (id);CHECK (amount > 0)"`
 .5+| [[aspect-to-aas]] aspect <model> to aas | Generate an Asset Administration Shell (AAS) submodel template from an
                                      Aspect Model                                                                            | `samm aspect AspectModel.ttl to aas`
                                    | _--output, -o_ : output file path (default: stdout)                                     | `samm aspect AspectModel.ttl to aas -o="somewhere\new-file-name.extension"`
@@ -528,6 +551,8 @@ java -jar samm-cli-{esmf-sdk-version}.jar aspect _AspectModel.ttl_ to openapi -b
 
 === Configuration of security schemas
 
+Security schemes are not generated, but can be added with `--template-file`.
+`components.securitySchemes` defines the schemes (`apiKey`, `http`, `oauth2`, `openIdConnect` or `mutualTLS`) and `security` applies them to all endpoints.
 For example, to configure OAuth2 authentication the template could look like this:
 
 [source,yaml]
@@ -557,6 +582,10 @@ paths:
             - write:aspects
 
 ----
+
+`security` under `__DEFAULT_QUERIES_TEMPLATE__` applies to the read, query and operations endpoints only.
+For the POST/PUT/PATCH endpoints, define it under their explicit path instead, e.g. `paths./resources.put.security`.
+`mutualTLS` requires OpenAPI 3.1 (`--comment`).
 
 === Mapping between the Aspect Models and the OpenAPI Specification
 
@@ -1336,3 +1365,46 @@ _models root_
 The name of the directory shown as _models root_ above can be chosen freely.
 The SAMM CLI will resolve the file path relative to the input file by following the folder structure described above.
 Each of the files in the `1.0.0` directory should therefore have an empty prefix declaration such as `@prefix : <urn:samm:com.mycompany.myproduct:1.0.0#>`.
+
+== Protocol Buffers message schemas
+
+`aspect <model> to protobuf` generates a proto3 schema containing the Aspect payload and its
+referenced Entities. The Aspect's namespace and full model version determine the `package`
+declaration. The version is appended as the final package segment with a `v` prefix and dots
+replaced by underscores. For example, `urn:samm:org.example.sensors:1.2.3#Sensor` produces
+`package org.example.sensors.v1_2_3;`. The `urn:samm:` prefix and element name are omitted.
+Each dot-separated namespace segment is normalized using the identifier rules below.
+All generated messages, including Entities referenced from other namespaces, belong to this package
+and use fully qualified message references.
+
+Entity inheritance is flattened. Properties marked `notInPayload` and abstract
+Properties are omitted. Payload names are used for fields; characters outside ASCII letters,
+digits and underscores become underscores. Names starting with digits or underscores and reserved
+words receive a `samm_` prefix. Conflicting message names receive numeric suffixes; conflicting
+field names cause an error.
+
+Collections become `repeated` fields and optional singular Properties use `optional`.
+Either Characteristics become wrapper messages with a `oneof` containing `left` and `right`.
+Nested collections also use wrapper messages. Enumeration Characteristics use their underlying
+data type; enumeration restrictions, Constraints, collection uniqueness and mandatory-field
+validation are not enforced by the generated schema. Operations and Events are not generated.
+
+[cols="1,1",options="header"]
+|===
+| SAMM data type | Protobuf type
+| boolean | bool
+| byte, short, int | int32
+| long | int64
+| unsignedByte, unsignedShort, unsignedInt | uint32
+| unsignedLong | uint64
+| float, double | float, double
+| base64Binary, hexBinary | bytes
+| decimal and arbitrary-precision integer types | string (preserves precision and range)
+| Other scalar types, including date/time, duration, URI and langString | string
+| Entity | message
+|===
+
+Field numbers start at 1 in model property order and skip the Protobuf reserved range
+19000 through 19999. Generation is deterministic for an unchanged model. Changes to property
+order or removal of properties can change field numbers; review and maintain field numbers before
+using a regenerated schema with existing serialized data.

@@ -278,6 +278,61 @@ Configuration Properties:
 | `language` | The language from the model for which a JSON Schema should be generated. | `String` | en | {nok}
 |===
 
+[[generate-protobuf-schema]]
+== Generate a Protocol Buffers Schema for an Aspect Model
+
+The `generateProtobufSchema` goal generates a self-contained proto3 message schema for each Aspect
+Model in `includes`. The default lifecycle phase is `generate-resources`. Each schema is written as
+`<AspectName>.proto` in `outputDirectory`; missing output directories are created automatically.
+The schema's package is derived from the Aspect's namespace with its full version appended as a
+final segment, e.g. `1.2.3` becomes `v1_2_3`.
+The goal uses the same generation rules as xref:samm-cli.adoc#aspect-to-protobuf[the CLI's `to protobuf` command].
+See xref:samm-cli.adoc#_protocol_buffers_message_schemas[Protocol Buffers message schemas] for type
+mappings, supported model elements and field numbering considerations.
+
+Usage:
+
+[source,xml,subs=attributes+]
+----
+<build>
+  <plugins>
+    <plugin>
+      <groupId>org.eclipse.esmf</groupId>
+      <artifactId>esmf-aspect-model-maven-plugin</artifactId>
+      <version>{esmf-sdk-version}</version>
+      <executions>
+        <execution>
+          <id>generate-protobuf-schema</id>
+          <goals>
+            <goal>generateProtobufSchema</goal>
+          </goals>
+        </execution>
+      </executions>
+      <configuration>
+        <modelsRootDirectory>$\{path-to-models-root}</modelsRootDirectory>
+        <includes>
+          <include>$\{urn-of-aspect-model-to-be-included}</include>
+        </includes>
+        <outputDirectory>$\{project.build.directory}/generated-resources/protobuf</outputDirectory>
+      </configuration>
+    </plugin>
+  </plugins>
+</build>
+----
+
+Configuration Properties:
+
+[width="100%", options="header", cols="20,50,10,10,10"]
+|===
+| Property | Description | Type | Default Value | Required
+| `modelsRootDirectory` | The root directory containing the Aspect Model files. See <<model-resolution>>. | `String` | none | {nok}
+| `githubServerIds` | Server IDs in Maven `settings.xml` for GitHub model resolution. | `List<String>` | none | {nok}
+| `includes` | Aspect Model URNs to generate schemas for. | `Set<String>` | none | {ok}
+| `outputDirectory` | Directory for the generated `.proto` files. | `String` | Current working directory | {nok}
+| `detailedValidationMessages` | Include detailed validation messages when a model cannot be loaded. | `Boolean` | `false` | {nok}
+| `skip` | Skip generation; can also be set with `-Dgen.skip=true`. | `Boolean` | `false` | {nok}
+|===
+
 [[generate-openapi-specification]]
 == Generate an OpenAPI Specification from an Aspect Model
 
@@ -561,15 +616,40 @@ Configuration Properties:
 | `githubServerId` | The id of the `<server>` entry describing the GitHub repository to resolve models from. | `String` | none | {nok}
 | `outputDirectory` | The path to the directory where the generated SQL script will be written to. | `String` | none | {ok}
 | `dialect` | The SQL dialect to generate for: `databricks` or `postgresql`. | `String` | `databricks` | {nok}
-| `strategy` | The mapping strategy to use. | `String` | `denormalized` | {nok}
+| `strategy` | The mapping strategy to use: `denormalized` or `normalized`. | `String` | `denormalized` | {nok}
 | `language` | The language from the model to use for generated comments. | `String` | en | {nok}
 | `includeTableComment` | Include table comment in the generated SQL script. | `Boolean` | `true` | {nok}
 | `includeColumnComments` | Include column comments in the generated SQL script. | `Boolean` | `true` | {nok}
 | `tableCommandPrefix` | The prefix to use for table creation commands. | `String` | `CREATE TABLE IF NOT EXISTS` | {nok}
 | `decimalPrecision` | The precision to use for decimal columns. Databricks supports up to 38 and PostgreSQL up to 1000. | `Integer` | 10 | {nok}
 | `decimalScale` | The scale to use for decimal columns, between 0 and the precision. | `Integer` | 0 | {nok}
-| `customColumns` | Contains `<column>` elements, each of which defines a custom column to add. Column defintions follow the pattern `column_name DATATYPE [NOT NULL] [COMMENT 'custom']`. | `<column>`... | | {nok}
+| `inlineScalarCollections` | Properties with scalar collections are turned to a single column with array type instead of separate table. This is used in conjunction with the _normalized_ mapping strategy. | `Boolean` | `false` | {nok}
+| `customColumns` | Contains `<column>` elements, each of which defines a custom column to add. Column defintions follow the pattern `column_name DATATYPE [NOT NULL] [COMMENT 'custom']`. This is used in conjunction with the _denormalized_ mapping strategy. | `<column>`... | | {nok}
+| `customColumnsForTable` | Contains elements for each of the tables, with the custom columns, separated by `;`. For example: `<aspect_with_entity>custom_column1 ARRAY&lt;STRING&gt; NOT NULL COMMENT 'Custom column';custom_column2 INT</aspect_with_entity>`. This is used in conjunction with the _normalized_ mapping strategy. | `<table_name>`... | | {nok}
+| `tableConstraints` | Contains `<constraint>` elements inserted verbatim, in order, into the `CREATE TABLE` definition. The generator does not validate SQL syntax or referenced columns; use constraints supported by the selected dialect. This is used in conjunction with the _denormalized_ mapping strategy. | `<constraint>`... | none | {nok}
+| `constraintsForTable` | Contains elements for each of the tables, with the custom constraints, separated by `;`. For example: `<aspect_with_entity>PRIMARY KEY (string_property);CHECK (some_other_property &lt;&gt; 'invalid')</aspect_with_entity>`. This is used in conjunction with the _normalized_ mapping strategy. | `<table_name>`... | | {nok}
 |===
+
+For example, configure table constraints for the _denormalized_ mapping strategy as follows, using the generated SQL column names:
+
+[source,xml]
+----
+<tableConstraints>
+  <constraint>PRIMARY KEY (id)</constraint>
+  <constraint>UNIQUE (serial_number)</constraint>
+  <constraint>CHECK (amount &gt; 0)</constraint>
+</tableConstraints>
+----
+
+For the _normalized_ mapping strategy, constraints are added like this:
+
+[source,xml]
+----
+<constraintsForTable>
+  <aspect_with_entity>PRIMARY KEY (string_property)</aspect_with_entity>
+  <test_entity>CHECK (entity_property &lt;&gt; 'invalid')</test_entity>
+</constraintsForTable>
+----
 
 == Generate Documentation for an Aspect Model
 

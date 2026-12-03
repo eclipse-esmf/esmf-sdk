@@ -13,6 +13,7 @@
 
 package org.eclipse.esmf.aspectmodel.resolver.exceptions;
 
+import java.io.Serial;
 import java.net.URI;
 import java.util.Optional;
 import java.util.regex.Matcher;
@@ -25,6 +26,9 @@ import org.apache.jena.riot.RiotException;
  * and description
  */
 public class ParserException extends RuntimeException {
+   @Serial
+   private static final long serialVersionUID = 786967424205693165L;
+
    /**
     * The pattern to parse {@link RiotException}'s messages. RiotException's message looks like this:
     * [line: 17, col: 2 ] Triples not terminated by DOT

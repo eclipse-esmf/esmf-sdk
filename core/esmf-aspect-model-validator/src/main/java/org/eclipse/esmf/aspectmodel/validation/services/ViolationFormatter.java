@@ -46,6 +46,7 @@ public class ViolationFormatter implements Function<ViolationReport, String> {
    protected final RustLikeFormatter formatter;
    protected final LinkedHashMap<Class<? extends Violation>, Function<Violation, String>> handlers = new LinkedHashMap<>();
 
+   @SuppressWarnings( "this-escape" )
    public ViolationFormatter( final RdfTextFormatter textFormatter, final String additionalHints ) {
       this.textFormatter = textFormatter;
       formatter = new RustLikeFormatter( textFormatter );

@@ -13,7 +13,10 @@
 
 package org.eclipse.esmf.aspectmodel.java.exception;
 
+import java.io.Serial;
+
 public class EnumAttributeNotFoundException extends RuntimeException {
+   @Serial
    private static final long serialVersionUID = 2785228190323275948L;
 
    public EnumAttributeNotFoundException( final String message ) {

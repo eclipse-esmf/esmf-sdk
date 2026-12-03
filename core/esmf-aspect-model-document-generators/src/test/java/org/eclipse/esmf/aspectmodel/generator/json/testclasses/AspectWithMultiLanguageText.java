@@ -21,8 +21,8 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /** Generated class for AspectWithMultiLanguageText. */
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithMultiLanguageText {
-
    private LangString prop;
 
    @JsonCreator
