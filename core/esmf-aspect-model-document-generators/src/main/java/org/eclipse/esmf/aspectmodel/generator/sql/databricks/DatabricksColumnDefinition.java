@@ -28,6 +28,7 @@ import io.soabase.recordbuilder.core.RecordBuilder;
  * @param nullable Whether the column is nullable
  * @param comment An optional comment for the column
  */
+@SuppressWarnings( "unchecked" )
 @RecordBuilder
 public record DatabricksColumnDefinition(
       String name,
@@ -44,5 +45,10 @@ public record DatabricksColumnDefinition(
       }
       comment.ifPresent( theComment -> builder.append( " COMMENT " ).append( new DatabricksCommentDefinition( theComment ) ) );
       return builder.toString();
+   }
+
+   @Override
+   public DatabricksType type() {
+      return type;
    }
 }

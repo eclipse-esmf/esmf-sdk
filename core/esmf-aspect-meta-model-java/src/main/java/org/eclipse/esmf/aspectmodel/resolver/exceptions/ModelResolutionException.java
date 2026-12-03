@@ -13,6 +13,7 @@
 
 package org.eclipse.esmf.aspectmodel.resolver.exceptions;
 
+import java.io.Serial;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -23,7 +24,9 @@ import org.eclipse.esmf.aspectmodel.resolver.ModelResolutionViolation;
 import org.eclipse.esmf.aspectmodel.resolver.UnresolvedReferenceViolation;
 
 public class ModelResolutionException extends RuntimeException {
-   private final List<Violation> violations;
+   @Serial
+   private static final long serialVersionUID = 5362328641055518643L;
+   private final transient List<Violation> violations;
 
    public ModelResolutionException( final ModelResolutionViolation checkedLocation ) {
       this( List.of( checkedLocation ) );

@@ -13,7 +13,10 @@
 
 package org.eclipse.esmf.aspectmodel;
 
+import java.io.Serial;
+
 public class UnsupportedVersionException extends RuntimeException {
+   @Serial
    private static final long serialVersionUID = 4413451795246211886L;
 
    public UnsupportedVersionException() {

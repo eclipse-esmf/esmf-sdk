@@ -13,7 +13,10 @@
 
 package org.eclipse.esmf.aspectmodel.resolver.exceptions;
 
+import java.io.Serial;
+
 public class InvalidVersionException extends RuntimeException {
+   @Serial
    private static final long serialVersionUID = -708024515793043541L;
 
    public InvalidVersionException( final String message ) {

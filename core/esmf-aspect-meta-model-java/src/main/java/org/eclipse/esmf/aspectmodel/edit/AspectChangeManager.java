@@ -76,6 +76,7 @@ public class AspectChangeManager implements ChangeContext {
     * @param config the configuration
     * @param aspectModel the target Aspect Model
     */
+   @SuppressWarnings( "this-escape" )
    public AspectChangeManager( final AspectChangeManagerConfig config, final AspectModel aspectModel ) {
       this.config = config;
       resetFileStates();

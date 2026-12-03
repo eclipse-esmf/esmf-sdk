@@ -19,8 +19,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 
 /** Generated class for AspectWithRecursivePropertyWithOptional. */
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithRecursivePropertyWithOptional {
-
    @NotNull
    private TestEntity testProperty;
 

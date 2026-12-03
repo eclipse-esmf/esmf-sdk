@@ -690,6 +690,7 @@ class AspectModelOpenApiGeneratorTest {
             .get( "application/json" ).getSchema().get$ref() ).isEqualTo( "#/components/schemas/AspectWithCollection" );
    }
 
+   @SuppressWarnings( "unchecked" )
    @Test
    void testAspectWithOperation() {
       final Aspect aspect = TestResources.load( TestAspect.ASPECT_WITH_OPERATION ).aspect();
@@ -726,10 +727,10 @@ class AspectModelOpenApiGeneratorTest {
       final SwaggerParseResult result = new OpenAPIParser().readContents( json.toString(), null, null );
       final OpenAPI openApi = result.getOpenAPI();
       assertThat(
-            ( (Schema) openApi.getComponents().getSchemas().get( "testOperation" ).getAllOf()
+            ( (Schema<?>) openApi.getComponents().getSchemas().get( "testOperation" ).getAllOf()
                   .get( 1 ) ).getProperties() ).doesNotContainKey(
                         "params" );
-      assertThat( ( (Schema) openApi.getComponents().getSchemas().get( "testOperationTwo" ).getAllOf()
+      assertThat( ( (Schema<?>) openApi.getComponents().getSchemas().get( "testOperationTwo" ).getAllOf()
             .get( 1 ) ).getProperties() ).doesNotContainKey( "params" );
    }
 
@@ -945,6 +946,7 @@ class AspectModelOpenApiGeneratorTest {
       assertThat( openApi.getComponents().getSchemas().get( aspect.getName() ) ).isNotNull();
    }
 
+   @SuppressWarnings( "rawtypes" )
    @Test
    void testPropertyWithDescriptionInCollection_ShouldBeWrappedInAllOf() {
       final Aspect aspect = TestResources.load( TestAspect.ASPECT_WITH_COLLECTION ).aspect();

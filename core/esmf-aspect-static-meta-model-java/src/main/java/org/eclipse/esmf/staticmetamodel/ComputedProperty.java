@@ -36,6 +36,7 @@ public class ComputedProperty<C, R> extends StaticProperty<C, R> {
 
    private final Function<Object, R> computation;
 
+   @SuppressWarnings( "unchecked" )
    private <T> ComputedProperty( final DefaultProperty wrappedProperty, final PropertyAccessor<C, T> accessor,
          final Function<T, R> computation ) {
       super( MetaModelBaseAttributes.fromModelElement( wrappedProperty ),
@@ -85,20 +86,20 @@ public class ComputedProperty<C, R> extends StaticProperty<C, R> {
       return new ComputedProperty<>( wrappedProperty, accessor, computation );
    }
 
+   @SuppressWarnings( "unchecked" )
    @Override
    public Class<R> getPropertyType() {
-      if ( accessor instanceof final StaticProperty<C, ?> staticProperty ) {
-         return (Class<R>) staticProperty.getPropertyType();
-      }
-      return (Class<R>) Object.class;
+      return accessor instanceof final StaticProperty<C, ?> staticProperty
+            ? (Class<R>) staticProperty.getPropertyType()
+            : (Class<R>) Object.class;
    }
 
+   @SuppressWarnings( "unchecked" )
    @Override
    public Class<C> getContainingType() {
-      if ( accessor instanceof final StaticProperty<C, ?> staticProperty ) {
-         return staticProperty.getContainingType();
-      }
-      return (Class<C>) Object.class;
+      return accessor instanceof final StaticProperty<C, ?> staticProperty
+            ? staticProperty.getContainingType()
+            : (Class<C>) Object.class;
    }
 
    @Override

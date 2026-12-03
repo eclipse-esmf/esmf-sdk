@@ -60,7 +60,7 @@ public abstract class BuildtimeCodeGenerator {
 
    protected abstract String interpolateVariable( String variableName );
 
-   protected Model loadMetaModelFile( final String section, final String fileName ) {
+   protected static Model loadMetaModelFile( final String section, final String fileName ) {
       final Model model = ModelFactory.createDefaultModel();
       final String pathToTurtleFile = "samm/%s/%s/%s".formatted( section, KnownVersion.getLatest().toVersionString(), fileName );
       model.read( BuildtimeCodeGenerator.class.getClassLoader().getResourceAsStream( pathToTurtleFile ), "",

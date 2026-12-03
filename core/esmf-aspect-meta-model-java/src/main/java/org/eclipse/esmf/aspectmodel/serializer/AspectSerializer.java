@@ -50,6 +50,7 @@ public class AspectSerializer {
    public static final AspectSerializer INSTANCE = new AspectSerializer();
    private final Map<String, Function<URI, OutputStream>> protocolHandlers = new HashMap<>();
 
+   @SuppressWarnings( "this-escape" )
    protected AspectSerializer() {
       registerProtocolHandler( "file", this::createFileOutputStream );
    }

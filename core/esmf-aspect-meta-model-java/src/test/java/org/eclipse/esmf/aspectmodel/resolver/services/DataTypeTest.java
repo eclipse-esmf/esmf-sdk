@@ -39,6 +39,7 @@ public class DataTypeTest {
       SammXsdType.setupTypeMapping();
    }
 
+   @SuppressWarnings( "unchecked" )
    @ParameterizedTest
    @MethodSource( value = "getValidTestConfigurations" )
    public <T> void testSerialization( final TestConfiguration<T> testConfiguration ) {

@@ -17,13 +17,15 @@ import org.apache.jena.riot.lang.LangTurtle;
 import org.apache.jena.riot.system.ParserProfile;
 import org.apache.jena.riot.system.StreamRDF;
 import org.apache.jena.riot.tokens.Tokenizer;
+import org.apache.jena.sparql.util.Context;
 
 public class TurtleParser extends LangTurtle {
-   private TurtleParser( final Tokenizer tokenizer, final ParserProfile parserProfile, final StreamRDF output ) {
-      super( tokenizer, parserProfile, output );
+   private TurtleParser( final Tokenizer tokenizer, final ParserProfile parserProfile, final StreamRDF output, final Context context ) {
+      super( tokenizer, parserProfile, output, context );
    }
 
-   public static TurtleParser create( final Tokenizer tokenizer, final ParserProfile parserProfile, final StreamRDF output ) {
-      return new TurtleParser( tokenizer, parserProfile, output );
+   public static TurtleParser create( final Tokenizer tokenizer, final ParserProfile parserProfile, final StreamRDF output,
+         final Context context ) {
+      return new TurtleParser( tokenizer, parserProfile, output, context );
    }
 }

@@ -20,8 +20,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 
 /** Generated class for Test Aspect. */
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithRangeConstraintWithoutMinMaxIntegerValue {
-
    @NotNull
    private BigInteger testInt;
 

@@ -13,9 +13,6 @@
 
 package org.eclipse.esmf.aspect.to;
 
-import static io.vavr.API.$;
-import static io.vavr.API.Case;
-import static io.vavr.Predicates.instanceOf;
 import static java.lang.String.format;
 
 import java.io.File;
@@ -299,11 +296,13 @@ public class AspectToOpenapiCommand extends AbstractCommand {
       if ( !f.exists() || f.isDirectory() ) {
          return Try.failure( new CommandException( format( "File does not exist %s.", filePath ) ) );
       } else {
-         return Try.withResources( () -> new FileInputStream( filePath ) )
-               .of( stream -> IOUtils.toString( stream, StandardCharsets.UTF_8 ) )
-               .mapFailure( Case(
-                     $( instanceOf( IOException.class ) ),
-                     e -> new CommandException( format( "Could not load file %s.", filePath ), e ) ) );
+         return Try.of( () -> {
+            try ( final FileInputStream stream = new FileInputStream( filePath ) ) {
+               return IOUtils.toString( stream, StandardCharsets.UTF_8 );
+            } catch ( final IOException exception ) {
+               throw new CommandException( format( "Could not load file %s.", filePath ), exception );
+            }
+         } );
       }
    }
 

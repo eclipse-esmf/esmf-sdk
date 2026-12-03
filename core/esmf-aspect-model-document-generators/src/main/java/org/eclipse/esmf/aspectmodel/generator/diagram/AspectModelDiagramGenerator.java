@@ -26,6 +26,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.Serial;
 import java.io.StringReader;
 import java.nio.charset.StandardCharsets;
 import java.util.AbstractMap;
@@ -316,7 +317,8 @@ public class AspectModelDiagramGenerator extends AspectGenerator<String, byte[],
 
    /** Signals that a traversed diagram must not be passed to Graphper. */
    public static class DiagramBoxLimitExceededException extends DocumentGenerationException {
-      private static final long serialVersionUID = 1L;
+      @Serial
+      private static final long serialVersionUID = 6821703015960598876L;
 
       DiagramBoxLimitExceededException( final int actualBoxes, final int maximumBoxes ) {
          super( "Diagram contains %d boxes; maximum is %d".formatted( actualBoxes, maximumBoxes ) );

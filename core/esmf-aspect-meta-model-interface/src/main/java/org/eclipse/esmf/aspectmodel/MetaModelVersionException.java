@@ -13,6 +13,7 @@
 
 package org.eclipse.esmf.aspectmodel;
 
+import java.io.Serial;
 import java.net.URI;
 import java.util.List;
 
@@ -34,6 +35,7 @@ import org.apache.jena.rdf.model.RDFNode;
  * together.
  */
 public class MetaModelVersionException extends RuntimeException {
+   @Serial
    private static final long serialVersionUID = 4021530871503920214L;
 
    public record Problem(
@@ -42,7 +44,7 @@ public class MetaModelVersionException extends RuntimeException {
          RDFNode highlight
    ) {}
 
-   private final List<Problem> problems;
+   private final transient List<Problem> problems;
 
    public MetaModelVersionException( final List<Problem> problems ) {
       this.problems = List.copyOf( problems );

@@ -36,6 +36,7 @@ public class PropertyChainElementAccessors {
    /**
     * @return all available {@link PropertyChainElementAccessor} implementations
     */
+   @SuppressWarnings( "unchecked" )
    public static List<PropertyChainElementAccessor<Object>> getAllPropertyAccessors() {
       final List<PropertyChainElementAccessor<Object>> accessors = new ArrayList<>();
       final ServiceLoader<PropertyChainElementAccessor<Object>> loader = ServiceLoader.load( (Class) PropertyChainElementAccessor.class );
@@ -60,9 +61,10 @@ public class PropertyChainElementAccessors {
     * @return the acccessor
     * @throws IllegalArgumentException if no accessor with the given name could be found
     */
+   @SuppressWarnings( { "unchecked", "rawtypes" } )
    public static PropertyChainElementAccessor<Object> getAccessorByName( final String accessorName ) {
       final ServiceLoader<PropertyChainElementAccessor<Object>> serviceLoader =
-            ServiceLoader.load( (Class) PropertyChainElementAccessor.class );
+            (ServiceLoader<PropertyChainElementAccessor<Object>>) ServiceLoader.load( (Class) PropertyChainElementAccessor.class );
 
       return serviceLoader.stream()
             .filter( accessor -> accessorName.equals( accessor.type().getName() ) )

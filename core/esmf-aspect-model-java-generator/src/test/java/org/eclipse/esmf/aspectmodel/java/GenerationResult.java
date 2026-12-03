@@ -132,8 +132,8 @@ class GenerationResult {
                         assertThat( field.resolve().getType() ).isEqualTo( fieldTypeOrTypeName );
                      } else {
                         final TypeToken<?> actual = typeTokenForField( field );
-                        final TypeToken expected = typeTokenToCheck( fieldTypeOrTypeName );
-                        assertThat( actual ).is( anyOf( new Condition<TypeToken>( expected::equals, "fully equal" ),
+                        final TypeToken<?> expected = typeTokenToCheck( fieldTypeOrTypeName );
+                        assertThat( actual ).is( anyOf( new Condition<TypeToken<?>>( expected::equals, "fully equal" ),
                               new Condition<>( token -> token.toString().equals( expected.toString() ), expected.toString() ) ) );
                      }
                   } );
@@ -183,7 +183,7 @@ class GenerationResult {
       final NodeList<Statement> bodyStatements = constructor.get().getBody().getStatements();
       assertThat( bodyStatements ).hasSize( expectedbody.size() );
 
-      assertThat( expectedbody.stream().collect( Collectors.joining() ) ).contains(
+      assertThat( String.join( "", expectedbody ) ).contains(
             bodyStatements.stream().map( Node::toString ).collect( Collectors.joining() ) );
    }
 
@@ -214,14 +214,10 @@ class GenerationResult {
       assertThat( actualMethodBody ).isEqualTo( expectedBody );
    }
 
-   private TypeToken typeTokenToCheck( final Object fieldTypeOrTypeName ) {
-      final TypeToken typeToCheck;
-      if ( fieldTypeOrTypeName instanceof TypeToken ) {
-         typeToCheck = ( (TypeToken) fieldTypeOrTypeName );
-      } else {
-         typeToCheck = TypeToken.of( (Type) fieldTypeOrTypeName );
-      }
-      return typeToCheck;
+   private TypeToken<?> typeTokenToCheck( final Object fieldTypeOrTypeName ) {
+      return fieldTypeOrTypeName instanceof TypeToken
+            ? ( (TypeToken<?>) fieldTypeOrTypeName )
+            : TypeToken.of( (Type) fieldTypeOrTypeName );
    }
 
    private TypeToken<?> typeTokenForField( final FieldDeclaration field ) {

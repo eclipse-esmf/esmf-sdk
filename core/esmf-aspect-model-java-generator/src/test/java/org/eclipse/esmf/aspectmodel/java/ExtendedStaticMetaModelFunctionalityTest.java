@@ -41,6 +41,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+@SuppressWarnings( { "unchecked", "rawtypes" } )
 public class ExtendedStaticMetaModelFunctionalityTest extends StaticMetaModelGeneratorTest {
    @Test
    void testComputedProperties() throws IOException, ReflectiveOperationException {
