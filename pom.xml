@@ -226,10 +226,17 @@
             <artifactId>maven-compiler-plugin</artifactId>
             <configuration>
                <compilerArgs>
-                  <arg>-proc:full</arg>
+                  <arg>-Xlint:all</arg>
+                  <!-- Missing annotation processors are not critical -->
+                  <arg>-Xlint:-processing</arg>
+                  <!-- Consider inconsistent/missing/broken classpath entries from
+                       third parties not critical -->
+                  <arg>-Xlint:-path</arg>
+                  <!-- Turn compiler warnings into errors -->
+                  <arg>-Werror</arg>
                </compilerArgs>
-               <showWarnings>false</showWarnings>
-               <showDeprecation>false</showDeprecation>
+               <showWarnings>true</showWarnings>
+               <showDeprecation>true</showDeprecation>
             </configuration>
          </plugin>
 
