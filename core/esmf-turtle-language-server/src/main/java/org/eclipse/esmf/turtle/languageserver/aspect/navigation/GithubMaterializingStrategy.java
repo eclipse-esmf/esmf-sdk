@@ -59,13 +59,20 @@ public class GithubMaterializingStrategy implements ResolutionStrategy {
       this.strategyFactory = strategyFactory;
       this.commitLocation = commitLocation;
       this.download = download;
-      delegate = strategyFactory.get();
    }
 
    @Override
    public AspectModelFile apply( final AspectModelUrn urn, final ResolutionStrategySupport support )
          throws ModelResolutionException {
-      return materialize( delegate.apply( urn, support ) );
+      final ResolutionStrategy strategy;
+      try {
+         strategy = currentDelegate();
+      } catch ( final ModelResolutionException exception ) {
+         throw exception;
+      } catch ( final Exception exception ) {
+         throw new ModelResolutionException( "Failed to load models from " + this, exception );
+      }
+      return materialize( strategy.apply( urn, support ) );
    }
 
    private AspectModelFile materialize( final AspectModelFile file ) {
@@ -89,29 +96,49 @@ public class GithubMaterializingStrategy implements ResolutionStrategy {
 
    @Override
    public Stream<URI> listContents() {
-      return delegate.listContents();
+      return currentDelegate().listContents();
    }
 
    @Override
    public Stream<URI> listContentsForNamespace( final AspectModelUrn namespace ) {
-      return delegate.listContentsForNamespace( namespace );
+      return currentDelegate().listContentsForNamespace( namespace );
    }
 
    @Override
    public synchronized Stream<AspectModelFile> loadContents() {
-      final Optional<String> latestRevision = latestRevision();
-      if ( loadedFiles != null && latestRevision.isPresent() && latestRevision.equals( loadedRevision ) ) {
-         LOG.info( "[github] cached revision of {} is already latest ({})", config.repository().repository(), latestRevision );
-         return loadedFiles.stream();
+      final Optional<String> currentRevision = latestRevision();
+      if ( loadedFiles != null ) {
+         if ( currentRevision.isEmpty() ) {
+            LOG.warn( "[github] could not determine latest revision of {}, reusing cached revision ({})",
+                  config.repository().repository(), loadedRevision.orElse( "unknown" ) );
+            return loadedFiles.stream();
+         }
+         if ( currentRevision.equals( loadedRevision ) ) {
+            LOG.info( "[github] cached revision of {} is already latest ({})", config.repository().repository(), currentRevision );
+            return loadedFiles.stream();
+         }
       }
-      LOG.info( "[github] cached revision for {} is outdated, updating (current {} vs updated {})", config.repository().repository(),
-            latestRevision, loadedRevision );
+      LOG.info( "[github] cached revision for {} is outdated, updating (cached {} vs latest {})", config.repository().repository(),
+            loadedRevision, currentRevision );
       final ResolutionStrategy refreshedStrategy = strategyFactory.get();
       final List<AspectModelFile> files = refreshedStrategy.loadContents().map( this::materialize ).toList();
-      delegate = refreshedStrategy;
       loadedFiles = files;
-      loadedRevision = latestRevision;
+      loadedRevision = currentRevision;
+      delegate = refreshedStrategy;
       return files.stream();
+   }
+
+   private ResolutionStrategy currentDelegate() {
+      final ResolutionStrategy current = delegate;
+      if ( current != null ) {
+         return current;
+      }
+      synchronized ( this ) {
+         if ( delegate == null ) {
+            loadContents();
+         }
+         return delegate;
+      }
    }
 
    private Optional<String> latestRevision() {
@@ -143,7 +170,7 @@ public class GithubMaterializingStrategy implements ResolutionStrategy {
 
    @Override
    public Stream<AspectModelFile> loadContentsForNamespace( final AspectModelUrn namespace ) {
-      return delegate.loadContentsForNamespace( namespace ).map( this::materialize );
+      return currentDelegate().loadContentsForNamespace( namespace ).map( this::materialize );
    }
 
    @Override
