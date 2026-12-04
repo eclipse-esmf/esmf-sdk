@@ -49,9 +49,12 @@ public class ModelIndex {
       files.remove( DocumentUriResolver.normalize( uri ) );
    }
 
-   public void retain( final Set<URI> uris ) {
+   /**
+    * @return whether any file was removed
+    */
+   public boolean retain( final Set<URI> uris ) {
       final Set<URI> normalizedUris = uris.stream().map( DocumentUriResolver::normalize ).collect( Collectors.toSet() );
-      files.keySet().retainAll( normalizedUris );
+      return files.keySet().retainAll( normalizedUris );
    }
 
    public List<ModelFileIndex> files() {

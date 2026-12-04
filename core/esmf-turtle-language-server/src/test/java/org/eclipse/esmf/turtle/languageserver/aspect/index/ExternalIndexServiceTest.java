@@ -18,11 +18,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
 import org.eclipse.esmf.aspectmodel.AspectModelFile;
@@ -146,6 +148,49 @@ class ExternalIndexServiceTest {
             begin -> assertThat( begin.getTitle() ).isEqualTo( "Indexing external Model sources" ) );
       assertThat( progress.get( 1 ) ).isInstanceOfSatisfying( WorkDoneProgressEnd.class,
             end -> assertThat( end.getMessage() ).isEqualTo( "Indexed 0 external Model files" ) );
+      service.close();
+   }
+
+   @Test
+   void indexIsOnlyStoredWhenChanged() throws Exception {
+      final Path namespace = Files.createDirectories( tempDir.resolve( "models/org.example/1.0.0" ) );
+      final Path model = Files.writeString( namespace.resolve( "Model.ttl" ), """
+            @prefix : <urn:samm:org.example:1.0.0#> .
+            :Element a :Type .
+            """ );
+      final ModelFileIndex cachedModel;
+      try ( final ModelFileIndexer indexer = new ModelFileIndexer() ) {
+         cachedModel = indexer.index( model.toUri(), Files.readString( model ) );
+      }
+      cache().store( List.of( cachedModel ) );
+      final AtomicInteger stores = new AtomicInteger();
+      final ModelIndexCache countingCache = new ModelIndexCache( tempDir.resolve( "external.json" ) ) {
+         @Override
+         public synchronized void store( final Collection<ModelFileIndex> fileIndexes ) {
+            stores.incrementAndGet();
+            super.store( fileIndexes );
+         }
+      };
+      final ResolutionStrategy strategy = new FileSystemStrategy( tempDir.resolve( "models" ) );
+      final ExternalIndexService service = new ExternalIndexService( new ResolutionStrategyService() {
+         @Override
+         public List<ResolutionStrategy> externalStrategies() {
+            return List.of( strategy );
+         }
+      }, countingCache, new IndexProgress() );
+
+      service.start();
+      service.requestRefresh().get( 30, TimeUnit.SECONDS );
+
+      assertThat( service.index().files() ).as( "cached entry reused" ).containsExactly( cachedModel );
+      assertThat( stores ).as( "unchanged index is not stored" ).hasValue( 0 );
+
+      Files.writeString( model, """
+            @prefix : <urn:samm:org.example:1.0.0#> .
+            :Changed a :Type .
+            """ );
+      service.requestRefresh().get( 30, TimeUnit.SECONDS );
+      assertThat( stores ).as( "changed index is stored" ).hasValue( 1 );
       service.close();
    }
 

@@ -48,6 +48,8 @@ public class ExternalIndexService implements AutoCloseable {
       thread.setDaemon( true );
       return thread;
    } );
+   // Accessed only by the scheduler thread
+   private boolean changedSinceStore;
 
    public ExternalIndexService( final ResolutionStrategyService resolutionStrategyService, final IndexProgress progress ) {
       this( resolutionStrategyService, new ModelIndexCache( "external" ), progress );
@@ -113,9 +115,12 @@ public class ExternalIndexService implements AutoCloseable {
          return indexedFiles.size();
       }
       if ( complete ) {
-         index.retain( indexedFiles );
+         changedSinceStore |= index.retain( indexedFiles );
       }
-      cache.store( index.files() );
+      if ( changedSinceStore ) {
+         cache.store( index.files() );
+         changedSinceStore = false;
+      }
       LOG.debug( "[external-index] indexed {} files", indexedFiles.size() );
       return indexedFiles.size();
    }
@@ -124,7 +129,10 @@ public class ExternalIndexService implements AutoCloseable {
       final String contentHash = ModelFileIndex.contentHash( file.sourceRepresentation() );
       final ModelFileIndex fileIndex = index.get( file.sourceUri() )
             .filter( existing -> !rebuild && existing.contentHash().equals( contentHash ) )
-            .orElseGet( () -> indexer.index( file.sourceUri(), file.sourceRepresentation() ) );
+            .orElseGet( () -> {
+               changedSinceStore = true;
+               return indexer.index( file.sourceUri(), file.sourceRepresentation() );
+            } );
       index.put( fileIndex );
       return fileIndex.uri();
    }
