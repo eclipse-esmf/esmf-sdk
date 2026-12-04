@@ -100,11 +100,12 @@ class WorkspaceIndexServiceTest {
       final Path workspace = Files.createDirectories( tempDir.resolve( "workspace" ) );
       final Path model = Files.writeString( workspace.resolve( "Model.ttl" ), CONTENT );
       final WorkspaceIndexService service = service();
-      service.initialize( List.of( workspace ) );
+      try ( service ) {
+         service.initialize( List.of( workspace ) ).get( 10, TimeUnit.SECONDS );
 
-      Files.delete( model );
-      service.didChangeWatchedFiles( List.of( new FileEvent( model.toUri().toString(), FileChangeType.Deleted ) ) );
-      service.close();
+         Files.delete( model );
+         service.didChangeWatchedFiles( List.of( new FileEvent( model.toUri().toString(), FileChangeType.Deleted ) ) );
+      }
 
       assertThat( service.index().files() ).isEmpty();
    }
@@ -113,14 +114,15 @@ class WorkspaceIndexServiceTest {
    void watchedChangesInExcludedDirectoriesAreIgnored() throws Exception {
       final Path workspace = Files.createDirectories( tempDir.resolve( "workspace" ) );
       final WorkspaceIndexService service = service();
-      service.initialize( List.of( workspace ) );
-      final Path copy =
-            Files.writeString( Files.createDirectories( workspace.resolve( "target/classes" ) ).resolve( "Copy.ttl" ), CONTENT );
+      try ( service ) {
+         service.initialize( List.of( workspace ) ).get( 10, TimeUnit.SECONDS );
+         final Path copy =
+               Files.writeString( Files.createDirectories( workspace.resolve( "target/classes" ) ).resolve( "Copy.ttl" ), CONTENT );
 
-      service.didChangeWatchedFiles( List.of(
-            new FileEvent( workspace.resolve( "target" ).toUri().toString(), FileChangeType.Created ),
-            new FileEvent( copy.toUri().toString(), FileChangeType.Created ) ) );
-      service.close();
+         service.didChangeWatchedFiles( List.of(
+               new FileEvent( workspace.resolve( "target" ).toUri().toString(), FileChangeType.Created ),
+               new FileEvent( copy.toUri().toString(), FileChangeType.Created ) ) );
+      }
 
       assertThat( service.index().files() ).isEmpty();
    }
@@ -131,13 +133,15 @@ class WorkspaceIndexServiceTest {
       final Path oldFolder = Files.createDirectories( workspace.resolve( "old/1.0.0" ) );
       Files.writeString( oldFolder.resolve( "Model.ttl" ), CONTENT );
       final WorkspaceIndexService service = service();
-      service.initialize( List.of( workspace ) );
+      final Path newFolder;
+      try ( service ) {
+         service.initialize( List.of( workspace ) ).get( 10, TimeUnit.SECONDS );
 
-      final Path newFolder = Files.move( workspace.resolve( "old" ), workspace.resolve( "new" ) );
-      service.didChangeWatchedFiles( List.of(
-            new FileEvent( workspace.resolve( "old" ).toUri().toString(), FileChangeType.Deleted ),
-            new FileEvent( newFolder.toUri().toString(), FileChangeType.Created ) ) );
-      service.close();
+         newFolder = Files.move( workspace.resolve( "old" ), workspace.resolve( "new" ) );
+         service.didChangeWatchedFiles( List.of(
+               new FileEvent( workspace.resolve( "old" ).toUri().toString(), FileChangeType.Deleted ),
+               new FileEvent( newFolder.toUri().toString(), FileChangeType.Created ) ) );
+      }
 
       assertThat( service.index().files() ).extracting( ModelFileIndex::uri )
             .containsExactly( newFolder.resolve( "1.0.0/Model.ttl" ).toUri() );
@@ -155,10 +159,11 @@ class WorkspaceIndexServiceTest {
          Files.writeString( cacheFile, cachedContent.replace( "#Element", "#Tampered" ) );
       }
       final WorkspaceIndexService service = service();
-      service.initialize( List.of( workspace ) );
+      try ( service ) {
+         service.initialize( List.of( workspace ) ).get( 10, TimeUnit.SECONDS );
 
-      assertThat( service.rebuild().get( 10, TimeUnit.SECONDS ) ).isEqualTo( 1 );
-      service.close();
+         assertThat( service.rebuild().get( 10, TimeUnit.SECONDS ) ).isEqualTo( 1 );
+      }
 
       assertThat( service.index().locations( ModelFileIndex.Kind.DEFINITION, "urn:samm:org.example:1.0.0#Tampered" ) ).isEmpty();
       assertThat( service.index().locations( ModelFileIndex.Kind.DEFINITION, "urn:samm:org.example:1.0.0#Element" ) ).hasSize( 1 );

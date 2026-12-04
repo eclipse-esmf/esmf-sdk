@@ -79,13 +79,13 @@ public class WorkspaceIndexService implements AutoCloseable {
       return index;
    }
 
-   public void initialize( final List<Path> workspaceFolders ) {
+   public CompletableFuture<Integer> initialize( final List<Path> workspaceFolders ) {
       this.workspaceFolders = List.copyOf( workspaceFolders );
       if ( workspaceFolders.isEmpty() ) {
-         return;
+         return CompletableFuture.completedFuture( 0 );
       }
       cache = caches.apply( "workspace-" + ModelFileIndex.contentHash( workspaceFolders.toString() ).substring( 0, 16 ) );
-      executor.execute( () -> scan( false ) );
+      return CompletableFuture.supplyAsync( () -> scan( false ), executor );
    }
 
    public CompletableFuture<Integer> rebuild() {
