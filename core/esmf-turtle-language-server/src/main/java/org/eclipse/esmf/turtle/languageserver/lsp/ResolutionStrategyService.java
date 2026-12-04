@@ -16,7 +16,6 @@ import org.eclipse.esmf.aspectmodel.resolver.FileSystemStrategy;
 import org.eclipse.esmf.aspectmodel.resolver.ResolutionStrategy;
 import org.eclipse.esmf.aspectmodel.resolver.fs.FlatModelsRoot;
 import org.eclipse.esmf.aspectmodel.resolver.fs.StructuredModelsRoot;
-import org.eclipse.esmf.aspectmodel.resolver.github.GitHubStrategy;
 import org.eclipse.esmf.aspectmodel.resolver.github.GithubModelSourceConfig;
 import org.eclipse.esmf.aspectmodel.service.ExtensionService;
 import org.eclipse.esmf.turtle.languageserver.aspect.MetaModelStrategy;
@@ -54,12 +53,17 @@ public class ResolutionStrategyService {
          }
          strategies.add( new FileSystemStrategy( new FlatModelsRoot( documentDirectory ) ) );
       } );
+      strategies.addAll( externalStrategies() );
+      return new EitherStrategy( strategies );
+   }
+
+   public List<ResolutionStrategy> externalStrategies() {
+      final List<ResolutionStrategy> strategies = new ArrayList<>();
       strategies.add( metaModelStrategy );
       strategies.addAll( ExtensionService.getResolutionStrategies() );
       for ( final GithubModelSourceConfig repository : githubConfiguration.repositories() ) {
-         strategies.add( githubStrategyCache.computeIfAbsent( repository,
-               config -> new GithubMaterializingStrategy( new GitHubStrategy( config ) ) ) );
+         strategies.add( githubStrategyCache.computeIfAbsent( repository, GithubMaterializingStrategy::new ) );
       }
-      return new EitherStrategy( strategies );
+      return strategies;
    }
 }

@@ -16,7 +16,6 @@ package org.eclipse.esmf.turtle.languageserver.lsp.text;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.ServiceLoader;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -26,7 +25,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.esmf.aspectmodel.ViolationReport;
-import org.eclipse.esmf.turtle.languageserver.aspect.navigation.AspectCrossFileDefinitionService;
+import org.eclipse.esmf.turtle.languageserver.aspect.index.ExternalIndexService;
+import org.eclipse.esmf.turtle.languageserver.aspect.index.WorkspaceIndexService;
+import org.eclipse.esmf.turtle.languageserver.aspect.navigation.AspectNavigationService;
 import org.eclipse.esmf.turtle.languageserver.graphical.GraphicalViewService;
 import org.eclipse.esmf.turtle.languageserver.graphical.protocol.GraphicalViewRenderParams;
 import org.eclipse.esmf.turtle.languageserver.graphical.protocol.GraphicalViewRenderResult;
@@ -43,7 +44,6 @@ import org.eclipse.esmf.turtle.languageserver.structure.TurtleTokenService;
 import org.eclipse.esmf.turtle.languageserver.turtle.TurtleCompletionService;
 import org.eclipse.esmf.turtle.languageserver.turtle.TurtleInlineCompletionService;
 import org.eclipse.esmf.turtle.languageserver.turtle.ValidationCoordinator;
-import org.eclipse.esmf.turtle.languageserver.turtle.navigation.TurtleDefinitionService;
 
 import com.google.common.collect.Streams;
 import org.eclipse.lsp4j.ClientCapabilities;
@@ -64,6 +64,7 @@ import org.eclipse.lsp4j.InlineCompletionParams;
 import org.eclipse.lsp4j.InitializeParams;
 import org.eclipse.lsp4j.Location;
 import org.eclipse.lsp4j.LocationLink;
+import org.eclipse.lsp4j.ReferenceParams;
 import org.eclipse.lsp4j.SemanticTokens;
 import org.eclipse.lsp4j.SemanticTokensParams;
 import org.eclipse.lsp4j.SymbolInformation;
@@ -78,8 +79,8 @@ public class TurtleTextDocumentService implements TextDocumentService {
    private static final Logger LOG = LoggerFactory.getLogger( TurtleTextDocumentService.class );
 
    private final TextDocumentClientNotifier clientNotifier;
-   private final TurtleDefinitionService turtleDefinitionService;
-   private final AspectCrossFileDefinitionService aspectCrossFileDefinitionService;
+   private final AspectNavigationService aspectNavigationService;
+   private final WorkspaceIndexService workspaceIndexService;
    private final TurtleCompletionService turtleCompletionService;
    private final TurtleInlineCompletionService turtleInlineCompletionService;
    private final ValidationCoordinator validationCoordinator;
@@ -87,7 +88,6 @@ public class TurtleTextDocumentService implements TextDocumentService {
    private final TurtleTokenService tokenService;
    private final DocumentSymbolService documentSymbolService;
    private final GraphicalViewService graphicalViewService;
-   private final ResolutionStrategyService resolutionStrategyService = new ResolutionStrategyService();
    private final Map<String, Document> documents = new ConcurrentHashMap<>();
    private final ExecutorService asyncExecutor = Executors.newCachedThreadPool(
          r -> {
@@ -98,14 +98,15 @@ public class TurtleTextDocumentService implements TextDocumentService {
    private final AtomicBoolean closed = new AtomicBoolean();
    private volatile boolean snippetSupport;
 
-   public TurtleTextDocumentService() {
+   public TurtleTextDocumentService( final ResolutionStrategyService resolutionStrategyService,
+         final WorkspaceIndexService workspaceIndexService, final ExternalIndexService externalIndexService ) {
+      this.workspaceIndexService = workspaceIndexService;
       clientNotifier = new TextDocumentClientNotifier( new DiagnosticMapper() );
-      turtleDefinitionService = new TurtleDefinitionService();
       turtleCompletionService = new TurtleCompletionService();
       turtleInlineCompletionService = new TurtleInlineCompletionService();
       turtleParserService = new TreeSitterTurtleParserService();
       tokenService = new TurtleTokenService();
-      aspectCrossFileDefinitionService = new AspectCrossFileDefinitionService( turtleParserService, documents, resolutionStrategyService );
+      aspectNavigationService = new AspectNavigationService( workspaceIndexService, externalIndexService );
       graphicalViewService = new GraphicalViewService( documents, turtleParserService, resolutionStrategyService );
       documentSymbolService = new DocumentSymbolService( turtleParserService );
       final List<ViolationProvider> violationProviders =
@@ -120,10 +121,6 @@ public class TurtleTextDocumentService implements TextDocumentService {
 
    public void connect( final LanguageClient client ) {
       clientNotifier.connect( client );
-   }
-
-   public ResolutionStrategyService resolutionStrategyService() {
-      return resolutionStrategyService;
    }
 
    public void shutdown() {
@@ -179,6 +176,7 @@ public class TurtleTextDocumentService implements TextDocumentService {
       documents.put( uri, document );
       turtleParserService.onOpen( document );
       final ParsedDocument parsedDocument = turtleParserService.apply( document );
+      workspaceIndexService.update( parsedDocument );
       validationCoordinator.onDocumentOpened( parsedDocument );
    }
 
@@ -196,6 +194,7 @@ public class TurtleTextDocumentService implements TextDocumentService {
       }
       LOG.debug( "[didChange] URI={}, changes={}", uri, params.getContentChanges().size() );
       final ParsedDocument parsedDocument = turtleParserService.apply( document );
+      workspaceIndexService.update( parsedDocument );
       validationCoordinator.onDocumentChanged( parsedDocument );
    }
 
@@ -207,6 +206,7 @@ public class TurtleTextDocumentService implements TextDocumentService {
       if ( document != null ) {
          validationCoordinator.onDocumentClosed( document );
          turtleParserService.remove( document );
+         workspaceIndexService.didClose( document.uri() );
       }
       clientNotifier.publishEmptyDiagnostics( uri );
    }
@@ -240,26 +240,17 @@ public class TurtleTextDocumentService implements TextDocumentService {
 
    @Override
    public CompletableFuture<Either<List<? extends Location>, List<? extends LocationLink>>> definition( final DefinitionParams params ) {
-      final String uri = params.getTextDocument().getUri();
-      final Document document = documents.get( uri );
-      if ( document == null ) {
-         return CompletableFuture.completedFuture( Either.forLeft( List.of() ) );
-      }
+      final URI uri = URI.create( params.getTextDocument().getUri() );
+      return CompletableFuture.supplyAsync(
+            () -> Either.forLeft( aspectNavigationService.findDefinitions( uri, params.getPosition() ) ), asyncExecutor );
+   }
 
-      return CompletableFuture.supplyAsync( () -> {
-         return turtleParserService.withParsedDocument( document, parsedDocument -> {
-            Optional<Location> declaration = turtleDefinitionService.findDefinition( parsedDocument, params.getPosition() );
-
-            if ( declaration.isEmpty() && aspectCrossFileDefinitionService != null ) {
-               declaration = aspectCrossFileDefinitionService.findDefinition( parsedDocument, params.getPosition() );
-            }
-
-            return declaration
-                  .<Either<List<? extends Location>, List<? extends LocationLink>>>map(
-                        location -> Either.forLeft( List.of( location ) ) )
-                  .orElseGet( () -> Either.forLeft( List.of() ) );
-         } );
-      }, asyncExecutor );
+   @Override
+   public CompletableFuture<List<? extends Location>> references( final ReferenceParams params ) {
+      final URI uri = URI.create( params.getTextDocument().getUri() );
+      final boolean includeDeclaration = params.getContext() != null && params.getContext().isIncludeDeclaration();
+      return CompletableFuture.supplyAsync(
+            () -> aspectNavigationService.findReferences( uri, params.getPosition(), includeDeclaration ), asyncExecutor );
    }
 
    @Override

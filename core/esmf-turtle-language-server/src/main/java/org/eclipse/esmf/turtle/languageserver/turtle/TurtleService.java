@@ -174,10 +174,13 @@ public abstract class TurtleService {
    }
 
    protected Location getLocationForLsp( final ParsedDocument parsedDocument, final TurtleSyntaxTree.Node node ) {
-      final Range range = new Range(
+      return new Location( parsedDocument.getUri().toString(), getRangeForLsp( node ) );
+   }
+
+   protected Range getRangeForLsp( final TurtleSyntaxTree.Node node ) {
+      return new Range(
             new Position( node.location().fromLine(), node.location().fromColumn() ),
             new Position( node.location().toLine(), node.location().toColumn() ) );
-      return new Location( parsedDocument.getUri().toString(), range );
    }
 
    private static String stripAngleBrackets( final String iri ) {

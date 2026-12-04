@@ -17,10 +17,12 @@ import java.net.URI;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import org.eclipse.esmf.aspectmodel.AspectModelFile;
@@ -32,8 +34,10 @@ import org.eclipse.esmf.aspectmodel.resolver.modelfile.MetaModelFile;
 import org.eclipse.esmf.aspectmodel.resolver.modelfile.RawAspectModelFileBuilder;
 import org.eclipse.esmf.aspectmodel.urn.AspectModelUrn;
 import org.eclipse.esmf.aspectmodel.urn.ElementType;
+import org.eclipse.esmf.samm.KnownVersion;
 import org.eclipse.esmf.turtle.languageserver.aspect.navigation.ExternalModelFileCache;
 
+import com.google.common.base.Suppliers;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.RDFNode;
 import org.slf4j.Logger;
@@ -61,6 +65,8 @@ public class MetaModelStrategy implements ResolutionStrategy {
 
    private static final Map<String, List<String>> ELEMENT_TYPE_FILENAMES = buildElementTypeFilenames();
 
+   private final Supplier<List<AspectModelFile>> allMetaModelFiles = Suppliers.memoize( this::loadAllMetaModelFiles );
+
    @Override
    public AspectModelFile apply( final AspectModelUrn urn, final ResolutionStrategySupport support ) {
       if ( ElementType.NONE.equals( urn.getElementType() ) ) {
@@ -85,18 +91,21 @@ public class MetaModelStrategy implements ResolutionStrategy {
          }
          final AspectModelFile candidate = AspectModelFileLoader.load( url.get() );
          if ( hasSubject( candidate.sourceModel(), urnString ) ) {
-            final Path tempFile = ExternalModelFileCache.materialize( elementType + "-" + version + "-" + filename,
-                  candidate.sourceRepresentation() );
-            return RawAspectModelFileBuilder.builder()
-                  .sourceRepresentation( candidate.sourceRepresentation() )
-                  .sourceModel( candidate.sourceModel() )
-                  .sourceUri( tempFile.toUri() )
-                  .build();
+            return materialize( elementType + "-" + version + "-" + filename, candidate );
          }
       }
 
       throw new ModelResolutionException(
             "No SAMM meta model file (version " + version + ") contains a definition for " + urn );
+   }
+
+   private AspectModelFile materialize( final String uniqueName, final AspectModelFile file ) {
+      final Path tempFile = ExternalModelFileCache.materialize( uniqueName, file.sourceRepresentation() );
+      return RawAspectModelFileBuilder.builder()
+            .sourceRepresentation( file.sourceRepresentation() )
+            .sourceModel( file.sourceModel() )
+            .sourceUri( tempFile.toUri() )
+            .build();
    }
 
    private Optional<URL> classpathUrl( final String path ) {
@@ -144,7 +153,16 @@ public class MetaModelStrategy implements ResolutionStrategy {
 
    @Override
    public Stream<AspectModelFile> loadContents() {
-      return Stream.empty();
+      return allMetaModelFiles.get().stream();
+   }
+
+   private List<AspectModelFile> loadAllMetaModelFiles() {
+      return KnownVersion.getVersions().stream()
+            .flatMap( version -> Arrays.stream( MetaModelFile.values() ).flatMap( entry -> entry.filename().stream()
+                  .flatMap( filename -> MetaModelFile.findMetaModelResource( entry.getSection(), version, filename ).stream()
+                        .map( url -> materialize( entry.getSection() + "-" + version.toVersionString() + "-" + filename,
+                              AspectModelFileLoader.load( url ) ) ) ) ) )
+            .toList();
    }
 
    @Override

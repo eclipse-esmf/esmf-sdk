@@ -24,22 +24,28 @@ public final class ExternalModelFileCache {
 
    private static final Path CACHE_DIR = Path.of( AppDirsFactory.getInstance().getUserCacheDir( "esmf", "1", "esmf" ) )
          .resolve( "modelCache" );
-   private static final Map<String, Path> CACHED_FILES = new ConcurrentHashMap<>();
+   private static final Map<String, Integer> MATERIALIZED_CONTENT_HASHES = new ConcurrentHashMap<>();
 
    private ExternalModelFileCache() {}
 
+   // Writes the content to the cache file with the given name, unless it was already materialized with
+   // the same content.
    public static Path materialize( final String uniqueName, final String content ) {
-      return CACHED_FILES.computeIfAbsent( uniqueName, key -> {
+      final Path target = CACHE_DIR.resolve( uniqueName );
+      MATERIALIZED_CONTENT_HASHES.compute( uniqueName, ( key, contentHash ) -> {
+         if ( contentHash != null && contentHash == content.hashCode() && Files.exists( target ) ) {
+            return contentHash;
+         }
          ensureCacheDirExists();
-         final Path target = CACHE_DIR.resolve( key );
          try {
             Files.writeString( target, content );
             LOG.debug( "[model-file-cache] materialized {} to {}", key, target );
          } catch ( final IOException exception ) {
             throw new ModelResolutionException( "Could not materialize model file " + key, exception );
          }
-         return target;
+         return content.hashCode();
       } );
+      return target;
    }
 
    public static boolean isCachedModelUri( final URI uri ) {
