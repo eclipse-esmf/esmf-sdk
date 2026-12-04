@@ -64,16 +64,8 @@ public class WorkspaceIndexService implements AutoCloseable {
    private volatile List<Path> workspaceFolders = List.of();
    private volatile ModelIndexCache cache;
 
-   public WorkspaceIndexService() {
-      this( new IndexProgress() );
-   }
-
    public WorkspaceIndexService( final IndexProgress progress ) {
       this( ModelIndexCache::new, progress, new ModelFileIndexer() );
-   }
-
-   WorkspaceIndexService( final Function<String, ModelIndexCache> caches ) {
-      this( caches, new IndexProgress(), new ModelFileIndexer() );
    }
 
    WorkspaceIndexService( final Function<String, ModelIndexCache> caches, final IndexProgress progress, final ModelFileIndexer indexer ) {

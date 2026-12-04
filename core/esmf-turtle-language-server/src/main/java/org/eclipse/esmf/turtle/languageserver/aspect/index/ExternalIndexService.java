@@ -49,16 +49,8 @@ public class ExternalIndexService implements AutoCloseable {
       return thread;
    } );
 
-   public ExternalIndexService( final ResolutionStrategyService resolutionStrategyService ) {
-      this( resolutionStrategyService, new IndexProgress() );
-   }
-
    public ExternalIndexService( final ResolutionStrategyService resolutionStrategyService, final IndexProgress progress ) {
       this( resolutionStrategyService, new ModelIndexCache( "external" ), progress );
-   }
-
-   ExternalIndexService( final ResolutionStrategyService resolutionStrategyService, final ModelIndexCache cache ) {
-      this( resolutionStrategyService, cache, new IndexProgress() );
    }
 
    ExternalIndexService( final ResolutionStrategyService resolutionStrategyService, final ModelIndexCache cache,

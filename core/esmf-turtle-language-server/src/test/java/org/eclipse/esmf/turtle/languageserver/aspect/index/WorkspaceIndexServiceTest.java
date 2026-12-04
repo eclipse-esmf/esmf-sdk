@@ -99,7 +99,7 @@ class WorkspaceIndexServiceTest {
    void watchedFileChangesUpdateTheIndex() throws Exception {
       final Path workspace = Files.createDirectories( tempDir.resolve( "workspace" ) );
       final Path model = Files.writeString( workspace.resolve( "Model.ttl" ), CONTENT );
-      final WorkspaceIndexService service = new WorkspaceIndexService( name -> new ModelIndexCache( tempDir.resolve( name ) ) );
+      final WorkspaceIndexService service = service();
       service.initialize( List.of( workspace ) );
 
       Files.delete( model );
@@ -112,7 +112,7 @@ class WorkspaceIndexServiceTest {
    @Test
    void watchedChangesInExcludedDirectoriesAreIgnored() throws Exception {
       final Path workspace = Files.createDirectories( tempDir.resolve( "workspace" ) );
-      final WorkspaceIndexService service = new WorkspaceIndexService( name -> new ModelIndexCache( tempDir.resolve( name ) ) );
+      final WorkspaceIndexService service = service();
       service.initialize( List.of( workspace ) );
       final Path copy = Files.writeString( Files.createDirectories( workspace.resolve( "target/classes" ) ).resolve( "Copy.ttl" ), CONTENT );
 
@@ -129,7 +129,7 @@ class WorkspaceIndexServiceTest {
       final Path workspace = Files.createDirectories( tempDir.resolve( "workspace" ) );
       final Path oldFolder = Files.createDirectories( workspace.resolve( "old/1.0.0" ) );
       Files.writeString( oldFolder.resolve( "Model.ttl" ), CONTENT );
-      final WorkspaceIndexService service = new WorkspaceIndexService( name -> new ModelIndexCache( tempDir.resolve( name ) ) );
+      final WorkspaceIndexService service = service();
       service.initialize( List.of( workspace ) );
 
       final Path newFolder = Files.move( workspace.resolve( "old" ), workspace.resolve( "new" ) );
@@ -153,7 +153,7 @@ class WorkspaceIndexServiceTest {
          assertThat( cachedContent ).contains( "#Element" );
          Files.writeString( cacheFile, cachedContent.replace( "#Element", "#Tampered" ) );
       }
-      final WorkspaceIndexService service = new WorkspaceIndexService( name -> new ModelIndexCache( tempDir.resolve( name ) ) );
+      final WorkspaceIndexService service = service();
       service.initialize( List.of( workspace ) );
 
       assertThat( service.rebuild().get( 10, TimeUnit.SECONDS ) ).isEqualTo( 1 );
@@ -164,9 +164,13 @@ class WorkspaceIndexServiceTest {
    }
 
    private ModelIndex scan( final Path workspace ) {
-      final WorkspaceIndexService service = new WorkspaceIndexService( name -> new ModelIndexCache( tempDir.resolve( name ) ) );
+      final WorkspaceIndexService service = service();
       service.initialize( List.of( workspace ) );
       service.close();
       return service.index();
+   }
+
+   private WorkspaceIndexService service() {
+      return new WorkspaceIndexService( name -> new ModelIndexCache( tempDir.resolve( name ) ), new IndexProgress(), new ModelFileIndexer() );
    }
 }

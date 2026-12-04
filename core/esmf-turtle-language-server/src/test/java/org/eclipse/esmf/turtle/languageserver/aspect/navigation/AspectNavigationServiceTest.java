@@ -19,6 +19,7 @@ import java.net.URI;
 
 import org.eclipse.esmf.turtle.languageserver.aspect.TestUtil;
 import org.eclipse.esmf.turtle.languageserver.aspect.index.ExternalIndexService;
+import org.eclipse.esmf.turtle.languageserver.aspect.index.IndexProgress;
 import org.eclipse.esmf.turtle.languageserver.aspect.index.WorkspaceIndexService;
 import org.eclipse.esmf.turtle.languageserver.lsp.ResolutionStrategyService;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.ParsedDocument;
@@ -36,8 +37,8 @@ class AspectNavigationServiceTest {
          ex:Other ex:property ex:MyClass .
          """;
 
-   private final WorkspaceIndexService workspaceIndexService = new WorkspaceIndexService();
-   private final ExternalIndexService externalIndexService = new ExternalIndexService( new ResolutionStrategyService() );
+   private final WorkspaceIndexService workspaceIndexService = new WorkspaceIndexService( new IndexProgress() );
+   private final ExternalIndexService externalIndexService = new ExternalIndexService( new ResolutionStrategyService(), new IndexProgress() );
    private final AspectNavigationService service = new AspectNavigationService( workspaceIndexService, externalIndexService );
 
    @AfterEach

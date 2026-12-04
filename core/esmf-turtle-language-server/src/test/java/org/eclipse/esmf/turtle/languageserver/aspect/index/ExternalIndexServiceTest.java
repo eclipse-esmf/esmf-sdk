@@ -46,7 +46,7 @@ class ExternalIndexServiceTest {
 
    @Test
    void refreshIndexesMetaModel() {
-      final ExternalIndexService service = new ExternalIndexService( new ResolutionStrategyService(), cache() );
+      final ExternalIndexService service = new ExternalIndexService( new ResolutionStrategyService(), cache(), new IndexProgress() );
 
       service.refresh();
 
@@ -77,7 +77,7 @@ class ExternalIndexServiceTest {
          public List<ResolutionStrategy> externalStrategies() {
             return List.of( strategy );
          }
-      }, cache() );
+      }, cache(), new IndexProgress() );
 
       service.refresh();
       assertThat( service.index().get( model.toUri() ) ).isPresent();
@@ -106,7 +106,7 @@ class ExternalIndexServiceTest {
          public List<ResolutionStrategy> externalStrategies() {
             return List.of( strategy );
          }
-      }, cache() );
+      }, cache(), new IndexProgress() );
       service.refresh();
       final ModelFileIndex indexed = service.index().get( model.toUri() ).orElseThrow();
 

@@ -21,6 +21,7 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 import org.eclipse.esmf.turtle.languageserver.aspect.index.ExternalIndexService;
+import org.eclipse.esmf.turtle.languageserver.aspect.index.IndexProgress;
 import org.eclipse.esmf.turtle.languageserver.aspect.index.WorkspaceIndexService;
 import org.eclipse.esmf.turtle.languageserver.lsp.ResolutionStrategyService;
 
@@ -38,8 +39,8 @@ import org.junit.jupiter.api.Test;
 class TurtleTextDocumentServiceTest {
    static TurtleTextDocumentService newTextDocumentService() {
       final ResolutionStrategyService resolutionStrategyService = new ResolutionStrategyService();
-      return new TurtleTextDocumentService( resolutionStrategyService, new WorkspaceIndexService(),
-            new ExternalIndexService( resolutionStrategyService ) );
+      return new TurtleTextDocumentService( resolutionStrategyService, new WorkspaceIndexService( new IndexProgress() ),
+            new ExternalIndexService( resolutionStrategyService, new IndexProgress() ) );
    }
 
    @Test
