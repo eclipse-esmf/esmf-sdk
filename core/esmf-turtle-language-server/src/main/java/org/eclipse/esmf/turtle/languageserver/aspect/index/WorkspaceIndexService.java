@@ -44,8 +44,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Maintains the {@link ModelIndex} of the model files in the workspace folders. Open documents are indexed with their
- * current (possibly unsaved) content, all other files with their content on disk.
+ * Maintains the {@link ModelIndex} of the model files in the workspace folders.
+ * Open documents are indexed with their current (possibly unsaved) content.
+ * All other files with their content on disk.
  */
 public class WorkspaceIndexService implements AutoCloseable {
    private static final Logger LOG = LoggerFactory.getLogger( WorkspaceIndexService.class );
@@ -263,7 +264,6 @@ public class WorkspaceIndexService implements AutoCloseable {
          if ( !executor.awaitTermination( 1, TimeUnit.SECONDS ) ) {
             executor.shutdownNow();
          }
-         // A file that is currently being indexed can not be interrupted; its daemon worker must keep the indexer
          if ( executor.awaitTermination( 1, TimeUnit.SECONDS ) ) {
             indexer.close();
          }

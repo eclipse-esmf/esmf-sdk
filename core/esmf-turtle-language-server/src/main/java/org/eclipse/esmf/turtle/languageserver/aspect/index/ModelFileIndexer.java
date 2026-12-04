@@ -31,8 +31,8 @@ import org.eclipse.esmf.turtle.languageserver.lsp.text.TreeSitterTurtleParserSer
 import org.eclipse.esmf.turtle.languageserver.turtle.TurtleService;
 
 /**
- * Creates the {@link ModelFileIndex} of a model file. Subjects of triples are indexed as definitions, all other
- * IRIs (prefixed names or IRI references) as references.
+ * Creates the {@link ModelFileIndex} of a model file. Subjects of triples are indexed as
+ * definitions, all other as references.
  */
 public class ModelFileIndexer extends TurtleService implements AutoCloseable {
    private final TreeSitterTurtleParserService parserService = new TreeSitterTurtleParserService();
@@ -81,13 +81,13 @@ public class ModelFileIndexer extends TurtleService implements AutoCloseable {
                   .filter( localName -> prefixes.containsKey( prefixName ) )
                   .ifPresent( localName -> entries.add( entry( kind, prefixes.get( prefixName ) + source.text( localName ), localName ) ) );
          } );
-         default -> node.children().forEach( child ->
-               indexTerms( child, ParserTokenType.SUBJECT.equals( node.type() ), source, prefixes, entries ) );
+         default -> node.children()
+               .forEach( child -> indexTerms( child, ParserTokenType.SUBJECT.equals( node.type() ), source, prefixes, entries ) );
       }
    }
 
    /**
-    * The {@code pn_prefix} token of a namespace, or the namespace itself for the default prefix ({@code :}).
+    * The {@code pn_prefix} token of a namespace, or the namespace itself for the default prefix
     */
    private TurtleSyntaxTree.Node prefixNode( final TurtleSyntaxTree.Node namespace ) {
       return namespace.children().stream()
@@ -115,10 +115,13 @@ public class ModelFileIndexer extends TurtleService implements AutoCloseable {
    }
 
    /**
-    * Token text lookup by UTF-8 byte position (as reported by Tree-sitter); {@link TurtleSyntaxTree.Node#content()} encodes
+    * Token text lookup by UTF-8 byte position (as reported by Tree-sitter);
+    * {@link TurtleSyntaxTree.Node#content()} encodes
     * the whole document for each token, which is too slow for large files like the units catalog.
     */
-   private record Source( byte[] bytes, int[] lineOffsets ) {
+   private record Source(
+         byte[] bytes, int[] lineOffsets
+   ) {
       static Source of( final String content ) {
          final byte[] bytes = content.getBytes( StandardCharsets.UTF_8 );
          return new Source( bytes, IntStream.concat( IntStream.of( 0 ),

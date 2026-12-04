@@ -135,7 +135,7 @@ public class TurtleLanguageServer implements LanguageServer, LanguageClientAware
       if ( client != null && workDoneProgressSupport ) {
          indexProgress.enable( client );
       }
-      // Indexing starts only now, since the server must not send progress requests before the client is initialized
+      // Indexing starts only now, the server must not send progress requests before client is initialized
       workspaceIndexService.initialize( workspaceFolders );
       externalIndexService.start();
       if ( client != null && watchedFilesRegistrationSupport ) {

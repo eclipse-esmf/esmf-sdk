@@ -38,7 +38,8 @@ public final class DocumentUriResolver {
       }
    }
 
-   // Normalizes local file URIs (e.g. {@code file:///c%3A/x.ttl} and {@code file:///C:/x.ttl}) so that they can be compared.
+   // Normalizes local file URIs (e.g. {@code file:///c%3A/x.ttl} and {@code file:///C:/x.ttl}) so that
+   // they can be compared.
    public static URI normalize( final URI uri ) {
       return localFilePath( uri ).map( Path::toUri ).orElse( uri );
    }

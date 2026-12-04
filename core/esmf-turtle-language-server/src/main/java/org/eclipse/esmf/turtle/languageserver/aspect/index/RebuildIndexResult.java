@@ -19,4 +19,6 @@ package org.eclipse.esmf.turtle.languageserver.aspect.index;
  * @param workspaceFiles number of indexed model files of the workspace folders
  * @param externalFiles number of indexed model files of the external resolution strategies
  */
-public record RebuildIndexResult( int workspaceFiles, int externalFiles ) {}
+public record RebuildIndexResult(
+      int workspaceFiles, int externalFiles
+) {}

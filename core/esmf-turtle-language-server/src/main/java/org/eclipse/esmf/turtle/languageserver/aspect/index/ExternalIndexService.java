@@ -30,9 +30,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Maintains the {@link ModelIndex} of the model files provided by the external resolution strategies
- * (MetaModelStrategy, custom strategies registered via the {@link org.eclipse.esmf.aspectmodel.service.ExtensionService} and
- * configured GitHub repositories). Index is updated periodically
+ * Maintains the {@link ModelIndex} of the model files provided by the external resolution
+ * strategies (MetaModelStrategy, custom strategies registered via the
+ * {@link org.eclipse.esmf.aspectmodel.service.ExtensionService} and configured GitHub
+ * repositories). Index is updated periodically
  */
 public class ExternalIndexService implements AutoCloseable {
    static final Duration POLLING_INTERVAL = Duration.ofMinutes( 5 );
@@ -106,7 +107,8 @@ public class ExternalIndexService implements AutoCloseable {
             strategy.loadContents().takeWhile( file -> !Thread.currentThread().isInterrupted() )
                   .forEach( file -> indexedFiles.add( update( file, rebuild ) ) );
          } catch ( final RuntimeException exception ) {
-            // Keep the previous entries of a temporarily unavailable source (e.g. offline) instead of dropping them
+            // Keep the previous entries of a temporarily unavailable source (e.g. offline)
+            // instead of dropping them
             complete = false;
             LOG.warn( "[external-index] could not load contents of {}: ", strategy, exception );
          }

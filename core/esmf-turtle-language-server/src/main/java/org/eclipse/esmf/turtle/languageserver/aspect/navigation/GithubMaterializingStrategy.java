@@ -31,9 +31,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Resolves models from a GitHub repository and materializes them as local files, so that they can be opened by the client.
- * Before the repository archive is downloaded again, the commit that the configured ref points to is checked; if it did not
- * change, the previously loaded contents are reused.
+ * Resolves models from a GitHub repository and materializes them as local files, so that they can
+ * be opened by the client.
+ * Before the repository archive is downloaded again, the commit that the configured ref points to
+ * is checked. If it did not change, the previously loaded contents are reused.
  */
 public class GithubMaterializingStrategy implements ResolutionStrategy {
    private static final Logger LOG = LoggerFactory.getLogger( GithubMaterializingStrategy.class );

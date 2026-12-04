@@ -37,7 +37,6 @@ import org.eclipse.lsp4j.ProgressParams;
 import org.eclipse.lsp4j.WorkDoneProgressBegin;
 import org.eclipse.lsp4j.WorkDoneProgressEnd;
 import org.eclipse.lsp4j.services.LanguageClient;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
@@ -61,9 +60,9 @@ class ExternalIndexServiceTest {
    void refreshMaintainsIndexOfCustomStrategies() throws Exception {
       final Path namespace = Files.createDirectories( tempDir.resolve( "models/org.example/1.0.0" ) );
       final Path model = Files.writeString( namespace.resolve( "Model.ttl" ), """
-            @prefix : <urn:samm:org.example:1.0.0#> .
-            :Element a :Type .
-            """ );
+         @prefix : <urn:samm:org.example:1.0.0#> .
+         :Element a :Type .
+         """ );
       final AtomicBoolean available = new AtomicBoolean( true );
       final ResolutionStrategy strategy = new FileSystemStrategy( tempDir.resolve( "models" ) ) {
          @Override
@@ -99,9 +98,9 @@ class ExternalIndexServiceTest {
    void rebuildIndexesUnchangedFilesAgain() throws Exception {
       final Path namespace = Files.createDirectories( tempDir.resolve( "models/org.example/1.0.0" ) );
       final Path model = Files.writeString( namespace.resolve( "Model.ttl" ), """
-            @prefix : <urn:samm:org.example:1.0.0#> .
-            :Element a :Type .
-            """ );
+         @prefix : <urn:samm:org.example:1.0.0#> .
+         :Element a :Type .
+         """ );
       final ResolutionStrategy strategy = new FileSystemStrategy( tempDir.resolve( "models" ) );
       final ExternalIndexService service = new ExternalIndexService( new ResolutionStrategyService() {
          @Override
@@ -155,9 +154,9 @@ class ExternalIndexServiceTest {
    void indexIsOnlyStoredWhenChanged() throws Exception {
       final Path namespace = Files.createDirectories( tempDir.resolve( "models/org.example/1.0.0" ) );
       final Path model = Files.writeString( namespace.resolve( "Model.ttl" ), """
-            @prefix : <urn:samm:org.example:1.0.0#> .
-            :Element a :Type .
-            """ );
+         @prefix : <urn:samm:org.example:1.0.0#> .
+         :Element a :Type .
+         """ );
       final ModelFileIndex cachedModel;
       try ( final ModelFileIndexer indexer = new ModelFileIndexer() ) {
          cachedModel = indexer.index( model.toUri(), Files.readString( model ) );
@@ -186,9 +185,9 @@ class ExternalIndexServiceTest {
       assertThat( stores ).as( "unchanged index is not stored" ).hasValue( 0 );
 
       Files.writeString( model, """
-            @prefix : <urn:samm:org.example:1.0.0#> .
-            :Changed a :Type .
-            """ );
+         @prefix : <urn:samm:org.example:1.0.0#> .
+         :Changed a :Type .
+         """ );
       service.requestRefresh().get( 30, TimeUnit.SECONDS );
       assertThat( stores ).as( "changed index is stored" ).hasValue( 1 );
       service.close();

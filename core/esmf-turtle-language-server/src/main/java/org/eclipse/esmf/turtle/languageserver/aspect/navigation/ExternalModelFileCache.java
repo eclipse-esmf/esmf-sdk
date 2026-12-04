@@ -28,7 +28,8 @@ public final class ExternalModelFileCache {
 
    private ExternalModelFileCache() {}
 
-   // Writes the content to the cache file with the given name, unless it was already materialized with the same content.
+   // Writes the content to the cache file with the given name, unless it was already materialized with
+   // the same content.
    public static Path materialize( final String uniqueName, final String content ) {
       final Path target = CACHE_DIR.resolve( uniqueName );
       MATERIALIZED_CONTENT_HASHES.compute( uniqueName, ( key, contentHash ) -> {

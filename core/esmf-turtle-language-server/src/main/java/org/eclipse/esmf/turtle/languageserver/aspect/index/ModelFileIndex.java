@@ -26,14 +26,16 @@ import org.eclipse.lsp4j.Position;
 import org.eclipse.lsp4j.Range;
 
 /**
- * The index of a single model file: the element definitions and references (by full IRI) as well as the
- * file-local prefix declarations and usages (by prefix name).
+ * The index of a single model file: the element definitions and references (by full IRI) as well as
+ * the file-local prefix declarations and usages (by prefix name).
  *
  * @param uri the (normalized) location of the file
  * @param contentHash the hash of the indexed content, see {@link #contentHash(String)}
  * @param entries the index entries
  */
-public record ModelFileIndex( URI uri, String contentHash, List<Entry> entries ) {
+public record ModelFileIndex(
+      URI uri, String contentHash, List<Entry> entries
+) {
    public enum Kind {
       DEFINITION,
       REFERENCE,
@@ -46,7 +48,9 @@ public record ModelFileIndex( URI uri, String contentHash, List<Entry> entries )
     * @param name the full element IRI, or the prefix name for prefix entries
     * @param range the location of the entry in the file
     */
-   public record Entry( Kind kind, String name, Range range ) {
+   public record Entry(
+         Kind kind, String name, Range range
+   ) {
       boolean contains( final Position position ) {
          return compare( range.getStart(), position ) <= 0 && compare( position, range.getEnd() ) < 0;
       }

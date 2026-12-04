@@ -50,7 +50,8 @@ public class AspectNavigationService {
             ? prefixLocations( uri, entry.name(), includeDeclaration ? PREFIX_KINDS : Set.of( ModelFileIndex.Kind.PREFIX_REFERENCE ) )
             : elementLocations( entry.name(), includeDeclaration
                   ? Set.of( ModelFileIndex.Kind.DEFINITION, ModelFileIndex.Kind.REFERENCE )
-                  : Set.of( ModelFileIndex.Kind.REFERENCE ) ) ).orElse( List.of() );
+                  : Set.of( ModelFileIndex.Kind.REFERENCE ) ) )
+            .orElse( List.of() );
    }
 
    private Optional<ModelFileIndex.Entry> entryAt( final URI uri, final Position position ) {

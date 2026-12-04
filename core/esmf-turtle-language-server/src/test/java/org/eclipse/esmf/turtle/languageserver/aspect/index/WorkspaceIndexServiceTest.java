@@ -33,9 +33,9 @@ import org.junit.jupiter.api.io.TempDir;
 
 class WorkspaceIndexServiceTest {
    private static final String CONTENT = """
-         @prefix : <urn:samm:org.example:1.0.0#> .
-         :Element a :Type .
-         """;
+      @prefix : <urn:samm:org.example:1.0.0#> .
+      :Element a :Type .
+      """;
 
    @TempDir( cleanup = CleanupMode.NEVER )
    Path tempDir;
@@ -114,7 +114,8 @@ class WorkspaceIndexServiceTest {
       final Path workspace = Files.createDirectories( tempDir.resolve( "workspace" ) );
       final WorkspaceIndexService service = service();
       service.initialize( List.of( workspace ) );
-      final Path copy = Files.writeString( Files.createDirectories( workspace.resolve( "target/classes" ) ).resolve( "Copy.ttl" ), CONTENT );
+      final Path copy =
+            Files.writeString( Files.createDirectories( workspace.resolve( "target/classes" ) ).resolve( "Copy.ttl" ), CONTENT );
 
       service.didChangeWatchedFiles( List.of(
             new FileEvent( workspace.resolve( "target" ).toUri().toString(), FileChangeType.Created ),
@@ -171,6 +172,7 @@ class WorkspaceIndexServiceTest {
    }
 
    private WorkspaceIndexService service() {
-      return new WorkspaceIndexService( name -> new ModelIndexCache( tempDir.resolve( name ) ), new IndexProgress(), new ModelFileIndexer() );
+      return new WorkspaceIndexService( name -> new ModelIndexCache( tempDir.resolve( name ) ), new IndexProgress(),
+            new ModelFileIndexer() );
    }
 }

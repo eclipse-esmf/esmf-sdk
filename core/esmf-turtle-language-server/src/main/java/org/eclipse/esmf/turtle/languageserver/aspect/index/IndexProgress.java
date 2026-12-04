@@ -29,9 +29,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Reports the progress of index updates to the client using server-initiated LSP work done progress, which clients
- * usually display non-intrusively (e.g. in the status bar). Does nothing until {@link #enable(LanguageClient)} is called
- * for a client that supports work done progress.
+ * Reports the progress of index updates to the client using server-initiated LSP work done
+ * progress, which clients usually display non-intrusively (e.g. in the status bar). Does nothing
+ * until {@link #enable(LanguageClient)} is called for a client that supports work done progress.
  */
 public class IndexProgress {
    private static final Logger LOG = LoggerFactory.getLogger( IndexProgress.class );

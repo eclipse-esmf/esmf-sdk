@@ -29,8 +29,9 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Persists {@link ModelFileIndex}es as JSON in the ESMF user cache directory, so that unchanged files (identified by
- * their content hash) do not need to be indexed again after a restart. The cache is tagged with {@link #FORMAT_VERSION};
+ * Persists {@link ModelFileIndex}es as JSON in the ESMF user cache directory, so that unchanged
+ * files (identified by their content hash) do not need to be indexed again after a restart.
+ * The cache is tagged with {@link #FORMAT_VERSION};
  * caches written in another format are ignored and rebuilt.
  */
 public class ModelIndexCache {
@@ -43,11 +44,14 @@ public class ModelIndexCache {
    private static final String FILES_FIELD = "files";
 
    /**
-    * Must be increased whenever the serialized structure or the semantics of {@link ModelFileIndex} change.
+    * Must be increased whenever the serialized structure or the semantics of {@link ModelFileIndex}
+    * change.
     */
    static final int FORMAT_VERSION = 1;
 
-   record CacheContent( int version, List<ModelFileIndex> files ) {}
+   record CacheContent(
+         int version, List<ModelFileIndex> files
+   ) {}
 
    private final Path cacheFile;
 

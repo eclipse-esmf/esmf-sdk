@@ -31,14 +31,15 @@ import org.junit.jupiter.api.Test;
 
 class AspectNavigationServiceTest {
    private static final String MODEL = """
-         @prefix ex: <urn:samm:org.example:1.0.0#> .
+      @prefix ex: <urn:samm:org.example:1.0.0#> .
 
-         ex:MyClass ex:property ex:object .
-         ex:Other ex:property ex:MyClass .
-         """;
+      ex:MyClass ex:property ex:object .
+      ex:Other ex:property ex:MyClass .
+      """;
 
    private final WorkspaceIndexService workspaceIndexService = new WorkspaceIndexService( new IndexProgress() );
-   private final ExternalIndexService externalIndexService = new ExternalIndexService( new ResolutionStrategyService(), new IndexProgress() );
+   private final ExternalIndexService externalIndexService =
+         new ExternalIndexService( new ResolutionStrategyService(), new IndexProgress() );
    private final AspectNavigationService service = new AspectNavigationService( workspaceIndexService, externalIndexService );
 
    @AfterEach
