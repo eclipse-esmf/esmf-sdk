@@ -20,13 +20,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -52,8 +52,8 @@ public class WorkspaceIndexService implements AutoCloseable {
    private static final Set<String> EXCLUDED_DIRECTORIES = Set.of( "target", "node_modules" );
 
    private final ModelIndex index = new ModelIndex();
-   private final ModelFileIndexer indexer = new ModelFileIndexer();
-   private final Set<URI> openDocuments = ConcurrentHashMap.newKeySet();
+   private final ModelFileIndexer indexer;
+   private final Set<URI> openDocuments = Collections.synchronizedSet( new HashSet<>() );
    private final ExecutorService executor = Executors.newSingleThreadExecutor( runnable -> {
       final Thread thread = new Thread( runnable, "workspace-index-worker" );
       thread.setDaemon( true );
@@ -69,16 +69,17 @@ public class WorkspaceIndexService implements AutoCloseable {
    }
 
    public WorkspaceIndexService( final IndexProgress progress ) {
-      this( ModelIndexCache::new, progress );
+      this( ModelIndexCache::new, progress, new ModelFileIndexer() );
    }
 
    WorkspaceIndexService( final Function<String, ModelIndexCache> caches ) {
-      this( caches, new IndexProgress() );
+      this( caches, new IndexProgress(), new ModelFileIndexer() );
    }
 
-   WorkspaceIndexService( final Function<String, ModelIndexCache> caches, final IndexProgress progress ) {
+   WorkspaceIndexService( final Function<String, ModelIndexCache> caches, final IndexProgress progress, final ModelFileIndexer indexer ) {
       this.caches = caches;
       this.progress = progress;
+      this.indexer = indexer;
    }
 
    public ModelIndex index() {
@@ -103,8 +104,10 @@ public class WorkspaceIndexService implements AutoCloseable {
 
    public void update( final ParsedDocument parsedDocument ) {
       final ModelFileIndex fileIndex = indexer.index( parsedDocument );
-      openDocuments.add( fileIndex.uri() );
-      index.put( fileIndex );
+      synchronized ( openDocuments ) {
+         openDocuments.add( fileIndex.uri() );
+         index.put( fileIndex );
+      }
    }
 
    public void didClose( final URI uri ) {
@@ -121,7 +124,7 @@ public class WorkspaceIndexService implements AutoCloseable {
          }
          final Optional<Path> path = DocumentUriResolver.localFilePath( uri );
          if ( change.getType() == FileChangeType.Deleted ) {
-            path.filter( this::isInWorkspace ).ifPresentOrElse( this::removeBelow, () -> index.remove( uri ) );
+            path.filter( this::isInWorkspace ).ifPresentOrElse( this::removeBelow, () -> removeIfClosed( uri ) );
          } else if ( path.filter( Files::isDirectory ).isPresent() ) {
             path.filter( directory -> isInWorkspace( directory ) && !isExcludedDirectory( directory ) )
                   .ifPresent( directory -> indexDirectory( directory ) );
@@ -134,9 +137,16 @@ public class WorkspaceIndexService implements AutoCloseable {
    private void removeBelow( final Path deleted ) {
       index.files().stream()
             .map( ModelFileIndex::uri )
-            .filter( uri -> !openDocuments.contains( uri ) )
             .filter( uri -> DocumentUriResolver.localFilePath( uri ).filter( file -> file.startsWith( deleted ) ).isPresent() )
-            .forEach( index::remove );
+            .forEach( this::removeIfClosed );
+   }
+
+   private void removeIfClosed( final URI uri ) {
+      synchronized ( openDocuments ) {
+         if ( !openDocuments.contains( uri ) ) {
+            index.remove( uri );
+         }
+      }
    }
 
    private void indexDirectory( final Path directory ) {
@@ -181,8 +191,10 @@ public class WorkspaceIndexService implements AutoCloseable {
       if ( Thread.currentThread().isInterrupted() ) {
          return workspaceFiles.size();
       }
-      workspaceFiles.addAll( openDocuments );
-      index.retain( workspaceFiles );
+      synchronized ( openDocuments ) {
+         workspaceFiles.addAll( openDocuments );
+         index.retain( workspaceFiles );
+      }
       cache.store( index.files() );
       LOG.debug( "[workspace-index] indexed {} files", workspaceFiles.size() );
       return workspaceFiles.size();
@@ -194,7 +206,7 @@ public class WorkspaceIndexService implements AutoCloseable {
       }
       DocumentUriResolver.localFilePath( uri )
             .filter( file -> isModelFile( file ) && isInWorkspace( file ) )
-            .ifPresentOrElse( file -> indexFile( file, index.get( uri ).orElse( null ) ), () -> index.remove( uri ) );
+            .ifPresentOrElse( file -> indexFile( file, index.get( uri ).orElse( null ) ), () -> removeIfClosed( uri ) );
    }
 
    private void walkModelFiles( final Path start, final Consumer<Path> action ) throws IOException {
@@ -234,14 +246,17 @@ public class WorkspaceIndexService implements AutoCloseable {
    private void indexFile( final Path file, final ModelFileIndex existing ) {
       try {
          final String content = Files.readString( file );
-         if ( existing != null && existing.contentHash().equals( ModelFileIndex.contentHash( content ) ) ) {
-            index.put( existing );
-         } else {
-            index.put( indexer.index( file.toUri(), content ) );
+         final ModelFileIndex fileIndex = existing != null && existing.contentHash().equals( ModelFileIndex.contentHash( content ) )
+               ? existing
+               : indexer.index( file.toUri(), content );
+         synchronized ( openDocuments ) {
+            if ( !openDocuments.contains( fileIndex.uri() ) ) {
+               index.put( fileIndex );
+            }
          }
       } catch ( final IOException | RuntimeException exception ) {
          LOG.debug( "[workspace-index] could not index {}: {}", file, exception.getMessage() );
-         index.remove( file.toUri() );
+         removeIfClosed( file.toUri() );
       }
    }
 

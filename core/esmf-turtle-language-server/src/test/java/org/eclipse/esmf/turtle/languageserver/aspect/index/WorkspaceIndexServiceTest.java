@@ -15,11 +15,15 @@ package org.eclipse.esmf.turtle.languageserver.aspect.index;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
+
+import org.eclipse.esmf.turtle.languageserver.aspect.TestUtil;
 
 import org.eclipse.lsp4j.FileChangeType;
 import org.eclipse.lsp4j.FileEvent;
@@ -57,6 +61,38 @@ class WorkspaceIndexServiceTest {
       Files.delete( removed );
 
       assertThat( scan( workspace ).files() ).extracting( ModelFileIndex::uri ).containsExactly( model.toUri() );
+   }
+
+   @Test
+   void openingDocumentDuringDiskScanPreservesUnsavedContentUntilClose() throws Exception {
+      final Path model = Files.writeString( tempDir.resolve( "Model.ttl" ), CONTENT );
+      final CompletableFuture<Void> diskRead = new CompletableFuture<>();
+      final CompletableFuture<Void> resume = new CompletableFuture<>();
+      final ModelFileIndexer indexer = new ModelFileIndexer() {
+         @Override
+         public ModelFileIndex index( final URI uri, final String content ) {
+            diskRead.complete( null );
+            resume.orTimeout( 10, TimeUnit.SECONDS ).join();
+            return super.index( uri, content );
+         }
+      };
+      final String edited = CONTENT.replace( "Element", "Unsaved" );
+      try ( final WorkspaceIndexService service = new WorkspaceIndexService( name -> new ModelIndexCache( tempDir.resolve( name ) ),
+            new IndexProgress(), indexer ) ) {
+         service.initialize( List.of( tempDir ) );
+         try {
+            diskRead.get( 10, TimeUnit.SECONDS );
+            service.update( TestUtil.parsedDocument( model.toString(), edited ) );
+         } finally {
+            resume.complete( null );
+         }
+         service.rebuild().get( 10, TimeUnit.SECONDS );
+         assertThat( service.index().get( model.toUri() ).orElseThrow().contentHash() ).isEqualTo( ModelFileIndex.contentHash( edited ) );
+
+         service.didClose( model.toUri() );
+         service.rebuild().get( 10, TimeUnit.SECONDS );
+         assertThat( service.index().get( model.toUri() ).orElseThrow().contentHash() ).isEqualTo( ModelFileIndex.contentHash( CONTENT ) );
+      }
    }
 
    @Test
