@@ -55,6 +55,22 @@ class AspectNavigationServiceTest {
    }
 
    @Test
+   void defaultPrefixEndsWhereTheElementNameStarts() {
+      final URI uri = open( "Model.ttl", """
+         @prefix : <urn:samm:org.example:1.0.0#> .
+         :Element a :Type .
+         :Other a :Element .
+         """ );
+
+      assertThat( service.findDefinitions( uri, new Position( 2, 9 ) ) ).extracting( location -> location.getRange().getStart() )
+            .containsExactly( new Position( 0, 8 ) );
+      assertThat( service.findDefinitions( uri, new Position( 2, 10 ) ) ).extracting( location -> location.getRange().getStart() )
+            .containsExactly( new Position( 1, 1 ) );
+      assertThat( service.findReferences( uri, new Position( 1, 1 ), false ) ).extracting( location -> location.getRange().getStart() )
+            .containsExactly( new Position( 2, 10 ) );
+   }
+
+   @Test
    void elementResolvesToItsDefinition() {
       final URI uri = open( "Model.ttl", MODEL );
 

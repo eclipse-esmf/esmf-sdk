@@ -48,7 +48,7 @@ public record ModelFileIndex( URI uri, String contentHash, List<Entry> entries )
     */
    public record Entry( Kind kind, String name, Range range ) {
       boolean contains( final Position position ) {
-         return compare( range.getStart(), position ) <= 0 && compare( position, range.getEnd() ) <= 0;
+         return compare( range.getStart(), position ) <= 0 && compare( position, range.getEnd() ) < 0;
       }
 
       private static int compare( final Position left, final Position right ) {
