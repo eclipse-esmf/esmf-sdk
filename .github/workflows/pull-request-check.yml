@@ -5,6 +5,7 @@ on:
       - main
     paths-ignore:
       - 'documentation/decisions/**'
+  workflow_call:
 
 permissions: {}
 

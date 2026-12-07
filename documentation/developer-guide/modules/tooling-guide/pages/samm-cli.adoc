@@ -8,6 +8,14 @@ artifacts, such as documentation or code, from Aspect Models. It is available as
 for multiple platforms (Windows, Linux and macOS) and as an executable JAR file. You can find the
 latest release [on GitHub](https://github.com/eclipse-esmf/esmf-sdk/releases/latest).
 
+[NOTE]
+====
+Every change merged into `main` is built automatically and published as the GitHub pre-release
+https://github.com/eclipse-esmf/esmf-sdk/releases/tag/snapshot[`snapshot`], which is replaced on each
+new build. It is meant for testing against unreleased changes and is not a stable release. Its Windows
+executable is not signed.
+====
+
 [[samm-cli-getting-started]]
 == Running the SAMM CLI
 

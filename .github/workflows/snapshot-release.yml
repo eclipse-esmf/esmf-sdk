@@ -1,0 +1,68 @@
+name: Publish SAMM CLI Snapshot
+on:
+  push:
+    branches:
+      - main
+
+permissions: {}
+
+# Runs are queued, so an older build never replaces a newer snapshot
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    uses: ./.github/workflows/pull-request-check.yml
+    permissions:
+      contents: read
+
+  publish:
+    name: Publish snapshot
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Required to move the snapshot tag and update its release
+    steps:
+      # Must run before fetching artifacts, because checkout cleans the workspace
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          persist-credentials: true
+
+      - name: Fetch artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 #v8.0.2
+
+      - name: Package and move snapshot tag
+        run: |
+          set -euo pipefail
+          sources_jar=$(echo samm-cli-jar/samm-cli-*-sources.jar)
+          version=${sources_jar#samm-cli-jar/samm-cli-}
+          version=${version%-sources.jar}
+
+          # Artifacts do not preserve file permissions
+          chmod a+x samm-cli-binary-*/samm
+          tar cfz samm-cli-${version}-linux-x86_64.tar.gz -C samm-cli-binary-ubuntu-latest samm
+          tar cfz samm-cli-${version}-macos-x86_64.tar.gz -C samm-cli-binary-macos-15-intel samm
+          zip -j samm-cli-${version}-windows-x86_64.zip samm-cli-binary-windows-latest/samm.exe
+
+          git tag -f snapshot
+          git push -f origin refs/tags/snapshot
+
+      - name: Update snapshot release
+        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        with:
+          tag_name: snapshot
+          name: Snapshot
+          body: "Snapshot build of main, replaced on every change. Not a stable release."
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          fail_on_unmatched_files: true
+          files: |
+            samm-cli-jar/samm-cli-*.jar
+            samm-cli-*.tar.gz
+            samm-cli-*.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
