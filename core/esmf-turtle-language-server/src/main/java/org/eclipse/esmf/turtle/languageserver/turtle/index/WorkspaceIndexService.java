@@ -25,7 +25,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import org.eclipse.esmf.turtle.languageserver.common.uri.DocumentUriResolver;
+import org.eclipse.esmf.aspectmodel.resolver.github.DocumentUriResolver;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.ParsedDocument;
 
 import com.google.common.collect.Streams;

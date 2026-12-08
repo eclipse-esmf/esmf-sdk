@@ -10,7 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
-import org.eclipse.esmf.turtle.languageserver.common.uri.DocumentUriResolver;
+import org.eclipse.esmf.aspectmodel.resolver.github.DocumentUriResolver;
 
 import com.google.common.hash.Hashing;
 import org.eclipse.lsp4j.Position;

@@ -2,7 +2,7 @@
  * Copyright (c) 2026 Robert Bosch Manufacturing Solutions GmbH, Germany. All rights reserved.
  */
 
-package org.eclipse.esmf.turtle.languageserver.aspect.navigation;
+package org.eclipse.esmf.aspectmodel.resolver.github;
 
 import static org.eclipse.esmf.util.Storage.ESMF_CACHE_DIR;
 
@@ -14,7 +14,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.eclipse.esmf.aspectmodel.resolver.exceptions.ModelResolutionException;
-import org.eclipse.esmf.turtle.languageserver.common.uri.DocumentUriResolver;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

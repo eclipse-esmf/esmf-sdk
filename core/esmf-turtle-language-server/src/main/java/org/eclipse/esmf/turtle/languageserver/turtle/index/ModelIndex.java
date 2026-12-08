@@ -14,7 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import org.eclipse.esmf.turtle.languageserver.common.uri.DocumentUriResolver;
+import org.eclipse.esmf.aspectmodel.resolver.github.DocumentUriResolver;
 
 import org.eclipse.lsp4j.Location;
 
