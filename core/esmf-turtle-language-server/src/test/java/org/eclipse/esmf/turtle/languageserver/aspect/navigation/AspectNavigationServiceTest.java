@@ -18,9 +18,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.net.URI;
 
 import org.eclipse.esmf.turtle.languageserver.aspect.TestUtil;
-import org.eclipse.esmf.turtle.languageserver.aspect.index.ExternalIndexService;
-import org.eclipse.esmf.turtle.languageserver.aspect.index.IndexProgress;
-import org.eclipse.esmf.turtle.languageserver.aspect.index.WorkspaceIndexService;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.ExternalIndexService;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.IndexProgress;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.WorkspaceIndexService;
 import org.eclipse.esmf.turtle.languageserver.lsp.ResolutionStrategyService;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.ParsedDocument;
 

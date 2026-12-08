@@ -25,8 +25,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.eclipse.esmf.aspectmodel.ViolationReport;
-import org.eclipse.esmf.turtle.languageserver.aspect.index.ExternalIndexService;
-import org.eclipse.esmf.turtle.languageserver.aspect.index.WorkspaceIndexService;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.ExternalIndexService;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.WorkspaceIndexService;
 import org.eclipse.esmf.turtle.languageserver.aspect.navigation.AspectNavigationService;
 import org.eclipse.esmf.turtle.languageserver.graphical.GraphicalViewService;
 import org.eclipse.esmf.turtle.languageserver.graphical.protocol.GraphicalViewRenderParams;

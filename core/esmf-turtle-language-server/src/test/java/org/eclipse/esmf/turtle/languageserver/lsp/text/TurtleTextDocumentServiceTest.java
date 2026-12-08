@@ -20,9 +20,9 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-import org.eclipse.esmf.turtle.languageserver.aspect.index.ExternalIndexService;
-import org.eclipse.esmf.turtle.languageserver.aspect.index.IndexProgress;
-import org.eclipse.esmf.turtle.languageserver.aspect.index.WorkspaceIndexService;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.ExternalIndexService;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.IndexProgress;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.WorkspaceIndexService;
 import org.eclipse.esmf.turtle.languageserver.lsp.ResolutionStrategyService;
 
 import org.eclipse.lsp4j.DidCloseTextDocumentParams;

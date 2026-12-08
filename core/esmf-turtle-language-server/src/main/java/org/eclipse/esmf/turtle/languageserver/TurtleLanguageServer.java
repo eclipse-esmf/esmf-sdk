@@ -29,10 +29,10 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 import org.eclipse.esmf.aspectmodel.ViolationReport;
-import org.eclipse.esmf.turtle.languageserver.aspect.index.ExternalIndexService;
-import org.eclipse.esmf.turtle.languageserver.aspect.index.IndexProgress;
-import org.eclipse.esmf.turtle.languageserver.aspect.index.RebuildIndexResult;
-import org.eclipse.esmf.turtle.languageserver.aspect.index.WorkspaceIndexService;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.ExternalIndexService;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.IndexProgress;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.RebuildIndexResult;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.WorkspaceIndexService;
 import org.eclipse.esmf.turtle.languageserver.common.uri.DocumentUriResolver;
 import org.eclipse.esmf.turtle.languageserver.graphical.protocol.GraphicalViewRenderParams;
 import org.eclipse.esmf.turtle.languageserver.graphical.protocol.GraphicalViewRenderResult;

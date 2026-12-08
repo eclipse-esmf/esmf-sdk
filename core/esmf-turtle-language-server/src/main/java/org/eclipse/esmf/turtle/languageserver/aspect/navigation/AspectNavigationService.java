@@ -19,9 +19,9 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 
-import org.eclipse.esmf.turtle.languageserver.aspect.index.ExternalIndexService;
-import org.eclipse.esmf.turtle.languageserver.aspect.index.ModelFileIndex;
-import org.eclipse.esmf.turtle.languageserver.aspect.index.WorkspaceIndexService;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.ExternalIndexService;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.ModelFileIndex;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.WorkspaceIndexService;
 
 import org.eclipse.lsp4j.Location;
 import org.eclipse.lsp4j.Position;
