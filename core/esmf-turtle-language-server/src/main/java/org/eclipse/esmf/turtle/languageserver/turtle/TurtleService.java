@@ -25,10 +25,10 @@ import org.eclipse.esmf.metamodel.vocabulary.SammNs;
 import org.eclipse.esmf.treesitterturtle.ParserTokenType;
 import org.eclipse.esmf.treesitterturtle.TurtleSyntaxTree;
 import org.eclipse.esmf.aspectmodel.resolver.github.ExternalModelFileCache;
+import org.eclipse.esmf.turtle.languageserver.lsp.Util;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.ParsedDocument;
 
 import org.eclipse.lsp4j.Location;
-import org.eclipse.lsp4j.Position;
 import org.eclipse.lsp4j.Range;
 
 /**
@@ -178,9 +178,7 @@ public abstract class TurtleService {
    }
 
    protected Range getRangeForLsp( final TurtleSyntaxTree.Node node ) {
-      return new Range(
-            new Position( node.location().fromLine(), node.location().fromColumn() ),
-            new Position( node.location().toLine(), node.location().toColumn() ) );
+      return Util.toRange( node.location() );
    }
 
    private static String stripAngleBrackets( final String iri ) {

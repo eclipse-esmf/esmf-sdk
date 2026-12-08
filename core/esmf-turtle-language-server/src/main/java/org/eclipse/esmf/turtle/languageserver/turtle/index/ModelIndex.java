@@ -54,6 +54,6 @@ public class ModelIndex {
 
    public Stream<Location> locations( final ModelFileIndex.Kind kind, final String name ) {
       return files.values().stream().flatMap( file -> file.entries( kind, name )
-            .map( entry -> new Location( file.uri().toString(), entry.range() ) ) );
+            .map( entry -> new Location( file.uri().toString(), entry.toRange() ) ) );
    }
 }

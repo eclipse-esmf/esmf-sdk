@@ -65,7 +65,7 @@ public class AspectNavigationService {
    private List<Location> prefixLocations( final URI uri, final String prefixName, final Set<ModelFileIndex.Kind> kinds ) {
       return fileIndex( uri ).stream()
             .flatMap( fileIndex -> kinds.stream().flatMap( kind -> fileIndex.entries( kind, prefixName ) )
-                  .map( entry -> new Location( fileIndex.uri().toString(), entry.range() ) ) )
+                  .map( entry -> new Location( fileIndex.uri().toString(), entry.toRange() ) ) )
             .toList();
    }
 

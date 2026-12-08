@@ -10,7 +10,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+import org.eclipse.esmf.aspectmodel.Location;
 import org.eclipse.esmf.aspectmodel.resolver.github.DocumentUriResolver;
+import org.eclipse.esmf.turtle.languageserver.lsp.Util;
 
 import com.google.common.hash.Hashing;
 import org.eclipse.lsp4j.Position;
@@ -37,19 +39,24 @@ public record ModelFileIndex(
    /**
     * @param kind the kind of entry
     * @param name the full element IRI, or the prefix name for prefix entries
-    * @param range the location of the entry in the file
+    * @param location the location of the entry in the file
     */
    public record Entry(
-         Kind kind, String name, Range range
+         Kind kind, String name, Location location
    ) {
       boolean contains( final Position position ) {
-         return compare( range.getStart(), position ) <= 0 && compare( position, range.getEnd() ) < 0;
+         return compare( location.fromLine(), location.fromColumn(), position.getLine(), position.getCharacter() ) <= 0
+               && compare( position.getLine(), position.getCharacter(), location.toLine(), location.toColumn() ) < 0;
       }
 
-      private static int compare( final Position left, final Position right ) {
-         return left.getLine() == right.getLine()
-               ? Integer.compare( left.getCharacter(), right.getCharacter() )
-               : Integer.compare( left.getLine(), right.getLine() );
+      public Range toRange() {
+         return Util.toRange( location );
+      }
+
+      private static int compare( final int leftLine, final int leftColumn, final int rightLine, final int rightColumn ) {
+         return leftLine == rightLine
+               ? Integer.compare( leftColumn, rightColumn )
+               : Integer.compare( leftLine, rightLine );
       }
    }
 

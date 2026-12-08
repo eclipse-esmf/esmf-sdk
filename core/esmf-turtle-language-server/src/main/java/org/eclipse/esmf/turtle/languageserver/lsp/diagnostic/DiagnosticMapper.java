@@ -23,6 +23,7 @@ import org.eclipse.esmf.aspectmodel.DocumentLocationViolation;
 import org.eclipse.esmf.aspectmodel.Violation;
 import org.eclipse.esmf.aspectmodel.Violation.Severity;
 import org.eclipse.esmf.aspectmodel.ViolationReport;
+import org.eclipse.esmf.turtle.languageserver.lsp.Util;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.Document;
 
 import org.eclipse.lsp4j.Diagnostic;
@@ -81,7 +82,6 @@ public final class DiagnosticMapper {
    }
 
    private Range toRange( final DocumentLocationViolation diagnostic ) {
-      return new Range( new Position( diagnostic.location().fromLine(), diagnostic.location().fromColumn() ),
-            new Position( diagnostic.location().toLine(), diagnostic.location().toColumn() ) );
+      return Util.toRange( diagnostic.location() );
    }
 }

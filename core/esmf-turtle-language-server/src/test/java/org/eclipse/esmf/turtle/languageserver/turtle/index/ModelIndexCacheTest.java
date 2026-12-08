@@ -11,11 +11,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import org.eclipse.esmf.aspectmodel.Location;
 import org.eclipse.esmf.turtle.languageserver.turtle.index.ModelFileIndex;
 import org.eclipse.esmf.turtle.languageserver.turtle.index.ModelIndexCache;
 
-import org.eclipse.lsp4j.Position;
-import org.eclipse.lsp4j.Range;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.CleanupMode;
 import org.junit.jupiter.api.io.TempDir;
@@ -29,7 +28,7 @@ class ModelIndexCacheTest {
       final ModelIndexCache cache = new ModelIndexCache( tempDir.resolve( "test.json" ) );
       final ModelFileIndex fileIndex = new ModelFileIndex( URI.create( "urn:test" ), "hash", List.of(
             new ModelFileIndex.Entry( ModelFileIndex.Kind.DEFINITION, "urn:test#Element",
-                  new Range( new Position( 1, 2 ), new Position( 1, 9 ) ) ) ) );
+                  new Location( 1, 2, 1, 9 ) ) ) );
 
       cache.store( List.of( fileIndex ) );
 

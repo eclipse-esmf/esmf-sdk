@@ -93,7 +93,7 @@ public class ModelFileIndexer extends TurtleService implements AutoCloseable {
    }
 
    private ModelFileIndex.Entry entry( final ModelFileIndex.Kind kind, final String name, final TurtleSyntaxTree.Node node ) {
-      return new ModelFileIndex.Entry( kind, name, getRangeForLsp( node ) );
+      return new ModelFileIndex.Entry( kind, name, node.location() );
    }
 
    private static String stripAngleBrackets( final String iri ) {
