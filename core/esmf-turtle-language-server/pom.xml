@@ -70,6 +70,10 @@
       </dependency>
       <dependency>
          <groupId>org.eclipse.esmf</groupId>
+         <artifactId>esmf-util</artifactId>
+      </dependency>
+      <dependency>
+         <groupId>org.eclipse.esmf</groupId>
          <artifactId>esmf-aspect-model-github-resolver</artifactId>
       </dependency>
       <dependency>
@@ -93,10 +97,6 @@
       <dependency>
          <groupId>ch.qos.logback</groupId>
          <artifactId>logback-classic</artifactId>
-      </dependency>
-      <dependency>
-         <groupId>net.harawata</groupId>
-         <artifactId>appdirs</artifactId>
       </dependency>
       <dependency>
          <groupId>tools.jackson.core</groupId>

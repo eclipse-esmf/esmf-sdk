@@ -29,10 +29,6 @@ import java.util.function.Function;
 import java.util.stream.Stream;
 
 import org.eclipse.esmf.aspectmodel.ViolationReport;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.ExternalIndexService;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.IndexProgress;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.RebuildIndexResult;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.WorkspaceIndexService;
 import org.eclipse.esmf.turtle.languageserver.common.uri.DocumentUriResolver;
 import org.eclipse.esmf.turtle.languageserver.graphical.protocol.GraphicalViewRenderParams;
 import org.eclipse.esmf.turtle.languageserver.graphical.protocol.GraphicalViewRenderResult;
@@ -46,6 +42,10 @@ import org.eclipse.esmf.turtle.languageserver.lsp.response.ValidateDocumentRespo
 import org.eclipse.esmf.turtle.languageserver.lsp.text.TurtleTextDocumentService;
 import org.eclipse.esmf.turtle.languageserver.lsp.workspace.TurtleWorkspaceService;
 import org.eclipse.esmf.turtle.languageserver.structure.TurtleTokenService;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.ExternalIndexService;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.IndexProgress;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.RebuildIndexResult;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.WorkspaceIndexService;
 
 import org.eclipse.lsp4j.ClientCapabilities;
 import org.eclipse.lsp4j.CompletionOptions;

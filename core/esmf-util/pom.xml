@@ -37,6 +37,10 @@
          <artifactId>slf4j-api</artifactId>
       </dependency>
       <dependency>
+         <groupId>net.harawata</groupId>
+         <artifactId>appdirs</artifactId>
+      </dependency>
+      <dependency>
          <groupId>io.soabase.record-builder</groupId>
          <artifactId>record-builder-processor</artifactId>
          <scope>provided</scope>

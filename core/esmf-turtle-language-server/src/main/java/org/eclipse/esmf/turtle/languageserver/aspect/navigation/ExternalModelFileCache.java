@@ -4,6 +4,8 @@
 
 package org.eclipse.esmf.turtle.languageserver.aspect.navigation;
 
+import static org.eclipse.esmf.util.Storage.ESMF_CACHE_DIR;
+
 import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
@@ -17,13 +19,10 @@ import org.eclipse.esmf.turtle.languageserver.common.uri.DocumentUriResolver;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import net.harawata.appdirs.AppDirsFactory;
-
 public final class ExternalModelFileCache {
    private static final Logger LOG = LoggerFactory.getLogger( ExternalModelFileCache.class );
 
-   private static final Path CACHE_DIR = Path.of( AppDirsFactory.getInstance().getUserCacheDir( "esmf", "1", "esmf" ) )
-         .resolve( "modelCache" );
+   private static final Path CACHE_DIR = ESMF_CACHE_DIR.resolve( "modelCache" );
    private static final Map<String, Integer> MATERIALIZED_CONTENT_HASHES = new ConcurrentHashMap<>();
 
    private ExternalModelFileCache() {}

@@ -4,6 +4,8 @@
 
 package org.eclipse.esmf.turtle.languageserver.turtle.index;
 
+import static org.eclipse.esmf.util.Storage.ESMF_CACHE_DIR;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,7 +13,6 @@ import java.nio.file.StandardCopyOption;
 import java.util.Collection;
 import java.util.List;
 
-import net.harawata.appdirs.AppDirsFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.core.JacksonException;
@@ -27,8 +28,7 @@ import tools.jackson.databind.ObjectMapper;
  */
 public class ModelIndexCache {
    private static final Logger LOG = LoggerFactory.getLogger( ModelIndexCache.class );
-   private static final Path CACHE_DIR = Path.of( AppDirsFactory.getInstance().getUserCacheDir( "esmf", "1", "esmf" ) )
-         .resolve( "modelIndex" );
+   private static final Path CACHE_DIR = ESMF_CACHE_DIR.resolve( "modelIndex" );
    private static final ObjectMapper MAPPER = new ObjectMapper();
    private static final TypeReference<List<ModelFileIndex>> FILE_INDEXES = new TypeReference<>() {};
    private static final String VERSION_FIELD = "version";
