@@ -137,6 +137,7 @@ class AspectModelJacksonModuleTest {
       assertThat( number ).isEmpty();
    }
 
+   @SuppressWarnings( "unchecked" )
    @Test
    void testAspectWithStructuredValue() throws Exception {
       final Object instance = generateInstance( TestAspect.ASPECT_WITH_NUMERIC_STRUCTURED_VALUE );
@@ -292,6 +293,7 @@ class AspectModelJacksonModuleTest {
       }
    }
 
+   @SuppressWarnings( "unchecked" )
    private <T> T getValue( final Class<?> clazz, final Object instance, final String fieldName,
          final Class<T> fieldType ) throws NoSuchFieldException, IllegalAccessException {
       final Field propertyField = clazz.getDeclaredField( fieldName );
@@ -300,6 +302,7 @@ class AspectModelJacksonModuleTest {
       return (T) propertyField.get( instance );
    }
 
+   @SuppressWarnings( "unchecked" )
    private <T> T getValue( final Class<?> clazz, final Object instance, final String fieldName, final Type fieldType )
          throws NoSuchFieldException, IllegalAccessException {
       final Field propertyField = clazz.getDeclaredField( fieldName );

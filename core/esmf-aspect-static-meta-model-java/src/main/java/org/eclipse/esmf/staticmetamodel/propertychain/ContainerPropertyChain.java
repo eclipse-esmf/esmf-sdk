@@ -25,7 +25,7 @@ import org.eclipse.esmf.staticmetamodel.StaticProperty;
  * {@link Optional} or {@link Collection}. The first container type within the chain is the one
  * propagated to the end of the chain, i.e. if somewhere an {@code Optional} appears, the final
  * property type will also be an optional. The same holds true for {@code Collection}s in between.
- * However, independent from the collection types that are found within the chain, the final
+ * However, independent of the collection types that are found within the chain, the final
  * collection type will always be a {@link List}.
  *
  * @param <C> the type containing the property (this is the containing type of the first chain
@@ -36,18 +36,19 @@ import org.eclipse.esmf.staticmetamodel.StaticProperty;
  * @see PropertyChainBuilder
  */
 public class ContainerPropertyChain<C, P, T> extends PropertyChain<C, P> implements ContainerProperty<T> {
-
-   public ContainerPropertyChain( final List<? extends StaticProperty<? extends Object, ? extends Object>> properties ) {
+   public ContainerPropertyChain( final List<? extends StaticProperty<?, ?>> properties ) {
       super( properties );
    }
 
+   @SuppressWarnings( "unchecked" )
    @Override
    public Class<T> getContainedType() {
-      return ( getLastProperty() instanceof ContainerProperty container )
-            ? container.getContainedType()
+      return ( getLastProperty() instanceof final ContainerProperty<?> container )
+            ? (Class<T>) container.getContainedType()
             : (Class<T>) getLastProperty().getPropertyType();
    }
 
+   @SuppressWarnings( "unchecked" )
    @Override
    public Class<P> getPropertyType() {
       return (Class<P>) getProperties().stream().filter( p -> p instanceof ContainerProperty<?> )

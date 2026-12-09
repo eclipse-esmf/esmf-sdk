@@ -36,7 +36,9 @@ public class Diagram {
    public Diagram( final Box focusBox ) {
       this.focusBox = focusBox;
       boxes = new HashSet<>();
-      addBox( focusBox );
+      if ( focusBox != null ) {
+         boxes.add( focusBox );
+      }
       edges = new HashSet<>();
    }
 

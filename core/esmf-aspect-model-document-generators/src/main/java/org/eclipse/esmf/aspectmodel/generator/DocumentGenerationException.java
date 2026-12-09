@@ -13,7 +13,10 @@
 
 package org.eclipse.esmf.aspectmodel.generator;
 
+import java.io.Serial;
+
 public class DocumentGenerationException extends GenerationException {
+   @Serial
    private static final long serialVersionUID = -3592685602580476530L;
 
    public DocumentGenerationException( final String message ) {

@@ -13,16 +13,18 @@
 
 package org.eclipse.esmf.aspectmodel;
 
+import java.io.Serial;
 import java.net.URI;
 import java.util.function.Supplier;
 
 import org.apache.jena.rdf.model.RDFNode;
 
 public class AspectLoadingException extends RuntimeException {
+   @Serial
    private static final long serialVersionUID = 7687644022103150329L;
-   private final RDFNode highlightElement;
+   private final transient RDFNode highlightElement;
    private final URI sourceDocument;
-   private final Supplier<String> documentContent;
+   private final transient Supplier<String> documentContent;
 
    public AspectLoadingException( final String message ) {
       super( message );

@@ -22,8 +22,8 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
 
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithEntityEnumerationAndNotInPayloadProperties {
-
    private final SystemStates systemState;
 
    @JsonCreator

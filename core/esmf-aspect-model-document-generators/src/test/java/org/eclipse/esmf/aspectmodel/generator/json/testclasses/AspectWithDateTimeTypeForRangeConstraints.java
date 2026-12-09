@@ -24,6 +24,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /** Generated class for AspectWithDateTimeTypeForRangeConstraints. */
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithDateTimeTypeForRangeConstraints {
 
    @GregorianCalendarMin( value = "2000-01-01T14:23:00",

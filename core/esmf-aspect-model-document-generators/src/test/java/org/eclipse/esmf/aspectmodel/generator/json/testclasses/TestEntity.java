@@ -20,6 +20,7 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 /** Generated class for testEntity. */
+@SuppressWarnings( { "all", "overrides" } )
 public class TestEntity {
    private Optional<TestEntity> testProperty;
 

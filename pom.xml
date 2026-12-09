@@ -18,7 +18,7 @@
    <parent>
       <groupId>org.eclipse.esmf</groupId>
       <artifactId>esmf-parent</artifactId>
-      <version>32</version>
+      <version>33</version>
    </parent>
 
    <artifactId>esmf-sdk-parent</artifactId>
@@ -195,13 +195,6 @@
             <artifactId>samm-cli</artifactId>
             <version>${project.version}</version>
          </dependency>
-
-         <!-- Overrides due to CVEs -->
-         <dependency>
-            <groupId>org.apache.maven.shared</groupId>
-            <artifactId>maven-shared-utils</artifactId>
-            <version>3.5.0</version>
-         </dependency>
       </dependencies>
    </dependencyManagement>
 
@@ -233,10 +226,17 @@
             <artifactId>maven-compiler-plugin</artifactId>
             <configuration>
                <compilerArgs>
-                  <arg>-proc:full</arg>
+                  <arg>-Xlint:all</arg>
+                  <!-- Missing annotation processors are not critical -->
+                  <arg>-Xlint:-processing</arg>
+                  <!-- Consider inconsistent/missing/broken classpath entries from
+                       third parties not critical -->
+                  <arg>-Xlint:-path</arg>
+                  <!-- Turn compiler warnings into errors -->
+                  <arg>-Werror</arg>
                </compilerArgs>
-               <showWarnings>false</showWarnings>
-               <showDeprecation>false</showDeprecation>
+               <showWarnings>true</showWarnings>
+               <showDeprecation>true</showDeprecation>
             </configuration>
          </plugin>
 

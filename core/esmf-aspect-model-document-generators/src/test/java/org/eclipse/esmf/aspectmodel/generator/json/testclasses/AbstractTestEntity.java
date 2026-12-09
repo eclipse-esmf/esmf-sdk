@@ -27,8 +27,8 @@ import jakarta.validation.constraints.NotNull;
       @JsonSubTypes.Type( value = ExtendingTestEntity.class,
          name = "ExtendingTestEntity" )
 } )
+@SuppressWarnings( { "all", "overrides" } )
 public class AbstractTestEntity {
-
    @NotNull
    private final BigInteger abstractTestProperty;
 

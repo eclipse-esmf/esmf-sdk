@@ -33,8 +33,8 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 /** Generated class for AspectWithConstraints. */
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithConstraints {
-
    @Pattern( regexp = "^[a-zA-Z]" )
    private String testPropertyWithRegularExpression;
 

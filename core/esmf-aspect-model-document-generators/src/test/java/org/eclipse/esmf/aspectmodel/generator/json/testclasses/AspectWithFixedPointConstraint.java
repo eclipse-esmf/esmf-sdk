@@ -19,8 +19,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 
 /* Generated class for AspectWithFixedPointConstraint. */
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithFixedPointConstraint {
-
    @NotNull
    private String testProperty;
 

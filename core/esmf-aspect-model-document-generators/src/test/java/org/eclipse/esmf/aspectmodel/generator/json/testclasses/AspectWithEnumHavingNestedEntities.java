@@ -22,6 +22,7 @@ import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonValue;
 
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithEnumHavingNestedEntities {
 
    private final EvaluationResults result;

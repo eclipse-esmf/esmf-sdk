@@ -19,8 +19,8 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 
+@SuppressWarnings( { "all", "overrides" } )
 public class AspectWithAbstractEntity {
-
    @NotNull
    private final ExtendingTestEntity testProperty;
 

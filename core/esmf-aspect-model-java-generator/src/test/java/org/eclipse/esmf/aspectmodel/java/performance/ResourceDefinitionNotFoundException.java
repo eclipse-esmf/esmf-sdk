@@ -13,7 +13,12 @@
 
 package org.eclipse.esmf.aspectmodel.java.performance;
 
+import java.io.Serial;
+
 public class ResourceDefinitionNotFoundException extends RuntimeException {
+   @Serial
+   private static final long serialVersionUID = 8423404371435678514L;
+
    public ResourceDefinitionNotFoundException( final String strategyName, final String resource ) {
       super( String.format( "%s: definition for %s not found", strategyName, resource ) );
    }

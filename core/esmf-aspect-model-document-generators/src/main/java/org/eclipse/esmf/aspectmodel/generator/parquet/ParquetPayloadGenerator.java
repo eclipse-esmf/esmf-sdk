@@ -260,7 +260,7 @@ class ParquetPayloadGenerator implements AspectVisitor<Map<String, Object>, Parq
 
       // Collection handling (with or without Trait wrapper)
       if ( characteristic.is( Collection.class ) ) {
-         final List<Object> collectionValues = getCollectionValues( property, (Collection) characteristic );
+         final List<?> collectionValues = getCollectionValues( property, (Collection) characteristic );
          return toMap( property.getPayloadName(), collectionValues );
       }
       if ( isConstrainedCollection( characteristic ) ) {
@@ -370,18 +370,18 @@ class ParquetPayloadGenerator implements AspectVisitor<Map<String, Object>, Parq
       return result;
    }
 
-   private List<Object> getCollectionValues( final Property property, final Collection collection ) {
+   private List<?> getCollectionValues( final Property property, final Collection collection ) {
       return getCollectionValues( property, collection, null );
    }
 
-   private List<Object> getCollectionValues( final Property property, final Collection collection,
+   private List<?> getCollectionValues( final Property property, final Collection collection,
          final LengthConstraint lengthConstraint ) {
       final Type dataType = collection.getDataType()
             .orElseThrow( () -> new IllegalArgumentException( "DataType for collection is required." ) );
 
       if ( dataType.is( Scalar.class ) ) {
          final Object payload = getExampleValueOrElseRandom( property, lengthConstraint == null );
-         return payload instanceof final List list ? list : List.of( payload );
+         return payload instanceof final List<?> list ? list : List.of( payload );
       }
 
       final BigInteger minLength = lengthConstraint == null ? BigInteger.ONE : lengthConstraint.getMinValue().orElse( BigInteger.ONE );

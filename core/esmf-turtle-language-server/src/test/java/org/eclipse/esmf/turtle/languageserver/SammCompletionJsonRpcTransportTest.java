@@ -66,7 +66,7 @@ class SammCompletionJsonRpcTransportTest {
                if ( item.path( "kind" ).asInt() == SNIPPET_KIND ) {
                   foundSnippet = true;
                   assertThat( item.path( "insertTextFormat" ).asInt() ).isEqualTo( SNIPPET_FORMAT );
-                  assertThat( item.path( "textEdit" ).path( "newText" ).asText() ).isEqualTo( "samm:description \"${1}\"@en ;" );
+                  assertThat( item.path( "textEdit" ).path( "newText" ).asString() ).isEqualTo( "samm:description \"${1}\"@en ;" );
                }
             }
             assertThat( foundSnippet ).isTrue();
