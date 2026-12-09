@@ -79,10 +79,6 @@
          <groupId>org.jspecify</groupId>
          <artifactId>jspecify</artifactId>
       </dependency>
-      <dependency>
-         <groupId>net.harawata</groupId>
-         <artifactId>appdirs</artifactId>
-      </dependency>
 
       <!-- Test dependencies -->
       <dependency>

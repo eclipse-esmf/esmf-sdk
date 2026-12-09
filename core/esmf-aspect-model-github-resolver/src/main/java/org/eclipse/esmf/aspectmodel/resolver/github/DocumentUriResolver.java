@@ -11,7 +11,7 @@
  * SPDX-License-Identifier: MPL-2.0
  */
 
-package org.eclipse.esmf.turtle.languageserver.common.uri;
+package org.eclipse.esmf.aspectmodel.resolver.github;
 
 import java.net.URI;
 import java.nio.file.Path;
@@ -36,5 +36,11 @@ public final class DocumentUriResolver {
          LOG.debug( "Document URI has no local file path: {}", exception.getMessage() );
          return Optional.empty();
       }
+   }
+
+   // Normalizes local file URIs (e.g. {@code file:///c%3A/x.ttl} and {@code file:///C:/x.ttl}) so that
+   // they can be compared.
+   public static URI normalize( final URI uri ) {
+      return localFilePath( uri ).map( Path::toUri ).orElse( uri );
    }
 }

@@ -1,8 +1,19 @@
 /*
- * Copyright (c) 2026 Robert Bosch Manufacturing Solutions GmbH, Germany. All rights reserved.
+ * Copyright (c) 2026 Robert Bosch Manufacturing Solutions GmbH
+ *
+ * See the AUTHORS file(s) distributed with this work for additional
+ * information regarding authorship.
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ *
+ * SPDX-License-Identifier: MPL-2.0
  */
 
 package org.eclipse.esmf.aspectmodel.service;
+
+import static org.eclipse.esmf.util.Storage.ESMF_DATA_DIR;
 
 import java.io.IOException;
 import java.net.MalformedURLException;
@@ -24,7 +35,6 @@ import org.eclipse.esmf.aspectmodel.resolver.ResolutionStrategy;
 import org.eclipse.esmf.aspectmodel.resolver.exceptions.ModelResolutionException;
 import org.eclipse.esmf.aspectmodel.validation.RdfBasedValidator;
 
-import net.harawata.appdirs.AppDirsFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -39,8 +49,7 @@ import org.slf4j.LoggerFactory;
  */
 public class ExtensionService {
    private static final Logger LOG = LoggerFactory.getLogger( ExtensionService.class );
-   private static final Path PLUGIN_DIRECTORY =
-         Path.of( AppDirsFactory.getInstance().getUserDataDir( "esmf", "1", "esmf" ) ).resolve( "plugins" );
+   private static final Path PLUGIN_DIRECTORY = ESMF_DATA_DIR.resolve( "plugins" );
    private static final ClassLoader PLUGIN_CLASS_LOADER = createPluginClassLoader( PLUGIN_DIRECTORY );
    private static final List<ResolutionStrategy> RESOLUTION_STRATEGIES = loadServiceProviders( ResolutionStrategy.class );
    private static final List<RdfBasedValidator> RDF_BASED_VALIDATORS = loadServiceProviders( RdfBasedValidator.class );

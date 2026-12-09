@@ -20,6 +20,11 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
+import org.eclipse.esmf.turtle.languageserver.turtle.index.ExternalIndexService;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.IndexProgress;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.WorkspaceIndexService;
+import org.eclipse.esmf.turtle.languageserver.lsp.ResolutionStrategyService;
+
 import org.eclipse.lsp4j.DidCloseTextDocumentParams;
 import org.eclipse.lsp4j.DidOpenTextDocumentParams;
 import org.eclipse.lsp4j.MessageActionItem;
@@ -32,6 +37,12 @@ import org.eclipse.lsp4j.services.LanguageClient;
 import org.junit.jupiter.api.Test;
 
 class TurtleTextDocumentServiceTest {
+   static TurtleTextDocumentService newTextDocumentService() {
+      final ResolutionStrategyService resolutionStrategyService = new ResolutionStrategyService();
+      return new TurtleTextDocumentService( resolutionStrategyService, new WorkspaceIndexService( new IndexProgress() ),
+            new ExternalIndexService( resolutionStrategyService, new IndexProgress() ) );
+   }
+
    @Test
    void renamingDocumentClearsOldDiagnosticsAndPublishesNewDiagnostics() throws InterruptedException {
       final String oldUri = "file:///old.ttl";
@@ -41,7 +52,7 @@ class TurtleTextDocumentServiceTest {
          <urn:other> <urn:predicate> .
          """;
       final BlockingQueue<PublishDiagnosticsParams> published = new LinkedBlockingQueue<>();
-      final TurtleTextDocumentService service = new TurtleTextDocumentService();
+      final TurtleTextDocumentService service = newTextDocumentService();
       service.connect( new LanguageClient() {
          @Override
          public void telemetryEvent( final Object object ) {}

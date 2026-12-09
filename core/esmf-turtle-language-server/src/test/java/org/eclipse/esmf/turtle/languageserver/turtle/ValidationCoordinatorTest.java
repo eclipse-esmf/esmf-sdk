@@ -30,7 +30,7 @@ import java.util.function.BiConsumer;
 import org.eclipse.esmf.aspectmodel.ViolationReport;
 import org.eclipse.esmf.aspectmodel.validation.ProcessingViolation;
 import org.eclipse.esmf.test.TestAspect;
-import org.eclipse.esmf.turtle.languageserver.aspect.navigation.ExternalModelFileCache;
+import org.eclipse.esmf.aspectmodel.resolver.github.ExternalModelFileCache;
 import org.eclipse.esmf.turtle.languageserver.lsp.diagnostic.ViolationProvider;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.Document;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.ParsedDocument;

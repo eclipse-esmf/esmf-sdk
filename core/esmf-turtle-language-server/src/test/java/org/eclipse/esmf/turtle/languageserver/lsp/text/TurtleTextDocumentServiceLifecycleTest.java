@@ -57,7 +57,7 @@ class TurtleTextDocumentServiceLifecycleTest {
          :Lifecycle a samm:Aspect ; samm:properties (); samm:operations () .
          """;
       final String uri = Files.writeString( directory.resolve( "Lifecycle.ttl" ), model ).toUri().toString();
-      final TurtleTextDocumentService service = new TurtleTextDocumentService();
+      final TurtleTextDocumentService service = TurtleTextDocumentServiceTest.newTextDocumentService();
       service.didOpen( new DidOpenTextDocumentParams( new TextDocumentItem( uri, "turtle", 1, model ) ) );
       service.semanticTokensFull( new SemanticTokensParams( new TextDocumentIdentifier( uri ) ) )
             .get( 5, TimeUnit.SECONDS );
@@ -90,7 +90,7 @@ class TurtleTextDocumentServiceLifecycleTest {
 
    @Test
    void repeatedOpenCloseReturnsAllDocumentOwnedStateToBaseline() throws ReflectiveOperationException {
-      final TurtleTextDocumentService service = new TurtleTextDocumentService();
+      final TurtleTextDocumentService service = TurtleTextDocumentServiceTest.newTextDocumentService();
       try {
          for ( int cycle = 1; cycle <= OPEN_CLOSE_CYCLES; cycle++ ) {
             service.didOpen( new DidOpenTextDocumentParams( new TextDocumentItem( URI, "turtle", cycle, CONTENT ) ) );
@@ -139,7 +139,7 @@ class TurtleTextDocumentServiceLifecycleTest {
 
    @Test
    void ownedServiceShutdownReleasesAllDocumentResources() throws ReflectiveOperationException {
-      final TurtleTextDocumentService service = new TurtleTextDocumentService();
+      final TurtleTextDocumentService service = TurtleTextDocumentServiceTest.newTextDocumentService();
       service.didOpen( new DidOpenTextDocumentParams( new TextDocumentItem( URI, "turtle", 1, CONTENT ) ) );
       service.shutdown();
 
