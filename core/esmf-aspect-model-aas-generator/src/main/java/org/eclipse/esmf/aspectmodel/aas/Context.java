@@ -30,6 +30,7 @@ import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
 
 import org.eclipse.esmf.metamodel.Property;
 import org.eclipse.esmf.metamodel.ScalarValue;
+import org.eclipse.esmf.metamodel.datatype.SammXsdType;
 
 import tools.jackson.databind.JsonNode;
 
@@ -206,9 +207,21 @@ public class Context {
          return Optional.empty();
       }
 
-      return property.getExampleValue()
-            .map( ScalarValue::getValue )
-            .map( Object::toString );
+      return property.getExampleValue().map( Context::lexicalForm );
+   }
+
+   /**
+    * Binary values (xsd:base64Binary, xsd:hexBinary) are held as byte arrays, whose toString() is the
+    * array's identity hash, so they are serialized through their SAMM type.
+    */
+   private static String lexicalForm( final ScalarValue value ) {
+      final Object rawValue = value.getValue();
+      if ( rawValue instanceof byte[] ) {
+         return SammXsdType.typeByUri( value.getType().getUrn() )
+               .map( type -> type.unparse( rawValue ) )
+               .orElseGet( rawValue::toString );
+      }
+      return rawValue.toString();
    }
 
    /**
