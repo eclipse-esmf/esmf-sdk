@@ -51,7 +51,6 @@ static {
     #end
 #end
 
-## Nested classes with the Constraint values as constants, so they can be used in annotations
 $constraintConstants.generate( $element, "Meta${className}", $codeGenerationConfig )
 
     public Class<${className}> getModelClass() {

@@ -184,12 +184,29 @@ The following constants are generated:
 | RegularExpressionConstraint | `VALUE` (`String`)
 | LengthConstraint | `MIN_VALUE`, `MAX_VALUE` (`int`, or `long` for values that do not fit into an `int`)
 | RangeConstraint | `MIN_VALUE`, `MAX_VALUE` (`int`, `long`, `short` or `byte` for these data types, otherwise
-  `String`, as used by `@DecimalMin` and `@DecimalMax`), `LOWER_BOUND_INCLUSIVE`, `UPPER_BOUND_INCLUSIVE` (`boolean`)
+  `String`, as used by `@DecimalMin` and `@DecimalMax`), `LOWER_BOUND_INCLUSIVE`, `UPPER_BOUND_INCLUSIVE` (`boolean`).
+  A bound of `INF`, `-INF` or `NaN` gets no constants, because it is not a valid decimal number.
 | FixedPointConstraint | `SCALE`, `INTEGER` (`int`)
 | EncodingConstraint | `VALUE` (`String`, the name of the character set)
 | LanguageConstraint | `LANGUAGE_CODE` (`String`)
 | LocaleConstraint | `LOCALE_CODE` (`String`)
 |===
+
+When a Trait wraps another Trait, the Constraints of both Traits are in the same class. When the
+Property is a Collection whose elements have Constraints, for example a `samm-c:List` with a Trait as
+`samm-c:elementCharacteristic`, the classes for these Constraints are in a nested class `Element`:
+
+[source,java]
+----
+public void findByCodes(
+      final List<@Pattern( regexp = MetaMyAspect.CodesConstraints.Element.CodeRegex.VALUE ) String> codes ) {
+   // ...
+}
+----
+
+For a Property with a `samm-c:Either` Characteristic, the nested classes `Left` and `Right` contain
+the Constraints of the corresponding branches. A branch class is generated only when that branch
+has supported Constraints.
 
 When two nested classes would get the same name, for example for two anonymous Constraints of the
 same type, a number is added to one of the names, e.g. `RegularExpressionConstraint2`. The order

@@ -144,14 +144,6 @@ class GenerationResult {
       }
    }
 
-   /**
-    * Returns the fields declared directly in the top-level class of a generated file. Fields of nested
-    * classes, such as the
-    * Constraint constants in static meta classes, are not included.
-    *
-    * @param className the name of the generated Java class
-    * @return the fields of the top-level class
-    */
    List<FieldDeclaration> topLevelFields( final String className ) {
       return compilationUnits.get( className ).getType( 0 ).getFields();
    }

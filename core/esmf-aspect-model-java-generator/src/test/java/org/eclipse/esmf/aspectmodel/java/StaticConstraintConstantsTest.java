@@ -44,12 +44,15 @@ import org.junit.jupiter.api.Test;
 class StaticConstraintConstantsTest extends StaticMetaModelGeneratorTest {
    private static final String PACKAGE = "org.eclipse.esmf.test";
 
-   private static final String MODEL = """
+   private static final String PREFIXES = """
       @prefix : <urn:samm:org.eclipse.esmf.test:1.0.0#> .
       @prefix samm: <urn:samm:org.eclipse.esmf.samm:meta-model:2.2.0#> .
       @prefix samm-c: <urn:samm:org.eclipse.esmf.samm:characteristic:2.2.0#> .
       @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
+      """;
+
+   private static final String MODEL = PREFIXES + """
       :AspectWithConstraintConstants a samm:Aspect ;
          samm:properties ( :code :count :amount :text :description :entity ) ;
          samm:operations ( ) .
@@ -148,11 +151,6 @@ class StaticConstraintConstantsTest extends StaticMetaModelGeneratorTest {
          samm:characteristic samm-c:Text .
       """;
 
-   /**
-    * A class written by a user of the generated code. It uses the constants in Bean Validation
-    * annotations, which is only possible
-    * with compile-time constants.
-    */
    private static final String REQUEST_PARAMETERS = """
       package org.eclipse.esmf.test;
 
@@ -206,14 +204,10 @@ class StaticConstraintConstantsTest extends StaticMetaModelGeneratorTest {
       final GenerationResult result = generate();
       final Class<?> metaClass = findGeneratedClass( result, PACKAGE, "MetaAspectWithConstraintConstants" );
 
-      // "CodeConstraints" is the name of an Entity in the model, so the nested class gets a number to not
-      // hide the Entity class
       assertThat( Arrays.stream( metaClass.getDeclaredClasses() ).map( Class::getSimpleName ) )
             .containsExactlyInAnyOrder( "CodeConstraints2", "CountConstraints", "AmountConstraints", "TextConstraints",
                   "DescriptionConstraints" );
 
-      // Named constraints use their name, anonymous constraints the name of their type, and "String" is
-      // reserved
       final Class<?> codeConstraints = nested( metaClass, "CodeConstraints2" );
       assertThat( Arrays.stream( codeConstraints.getDeclaredClasses() ).map( Class::getSimpleName ) )
             .containsExactlyInAnyOrder( "MyRegex", "LengthConstraint", "RegularExpressionConstraint", "RegularExpressionConstraint2",
@@ -246,14 +240,8 @@ class StaticConstraintConstantsTest extends StaticMetaModelGeneratorTest {
       final Object instance = requestParameters.getConstructor().newInstance();
       final Method find = requestParameters.getMethod( "find", String.class, long.class, BigDecimal.class );
 
-      // The class is compiled without -parameters, so the parameters are named arg0 (code), arg1 (count)
-      // and arg2 (amount)
-      // The test only checks which parameters are invalid. This message interpolator needs no Expression
-      // Language implementation.
-      final Validator validator = Validation.byDefaultProvider().configure()
-            .messageInterpolator( new ParameterMessageInterpolator() )
-            .buildValidatorFactory()
-            .getValidator();
+      // The compiler assigns arg0, arg1 and arg2 to the request parameters.
+      final Validator validator = validator();
       assertThat( validator.forExecutables().validateParameters( instance, find, new Object[] { "abc", 1L, new BigDecimal( "1.25" ) } ) )
             .isEmpty();
       assertThat( violatedParameters( validator, instance, find, new Object[] { "ABC", 1L, new BigDecimal( "1.25" ) } ) )
@@ -266,6 +254,266 @@ class StaticConstraintConstantsTest extends StaticMetaModelGeneratorTest {
             .containsExactly( "find.arg2" );
    }
 
+   @Test
+   void testHolderDoesNotHideStaticMetaClassOfEntity() throws IOException {
+      final GenerationResult result = generate( PREFIXES + """
+         :AspectWithMetaCode a samm:Aspect ;
+            samm:properties ( :metaCode :entity ) ;
+            samm:operations ( ) .
+
+         :metaCode a samm:Property ;
+            samm:characteristic [
+               a samm-c:Trait ;
+               samm-c:baseCharacteristic samm-c:Text ;
+               samm-c:constraint [
+                  a samm-c:RegularExpressionConstraint ;
+                  samm:value "[a-z]*" ;
+               ] ;
+            ] .
+
+         :entity a samm:Property ;
+            samm:characteristic [
+               a samm-c:SingleEntity ;
+               samm:dataType :CodeConstraints ;
+            ] .
+
+         :CodeConstraints a samm:Entity ;
+            samm:properties ( :name ) .
+
+         :name a samm:Property ;
+            samm:characteristic samm-c:Text .
+         """, config() );
+      final Class<?> metaClass = findGeneratedClass( result, PACKAGE, "MetaAspectWithMetaCode" );
+
+      assertThat( Arrays.stream( metaClass.getDeclaredClasses() ).map( Class::getSimpleName ) )
+            .containsExactly( "MetaCodeConstraints2" );
+      assertConstants( nested( metaClass, "MetaCodeConstraints2", "RegularExpressionConstraint" ), Map.of( "VALUE", "[a-z]*" ) );
+   }
+
+   @Test
+   void testHolderNamesDoNotDependOnOtherGeneratedClasses() throws IOException {
+      final String modelWithoutEntity = PREFIXES + """
+         :Shop a samm:Aspect ;
+            samm:properties ( :order OTHER_PROPERTY ) ;
+            samm:operations ( ) .
+
+         :order a samm:Property ;
+            samm:characteristic [
+               a samm-c:SingleEntity ;
+               samm:dataType :Order ;
+            ] .
+
+         :Order a samm:Entity ;
+            samm:properties ( :code ) .
+
+         :code a samm:Property ;
+            samm:characteristic [
+               a samm-c:Trait ;
+               samm-c:baseCharacteristic samm-c:Text ;
+               samm-c:constraint [
+                  a samm-c:RegularExpressionConstraint ;
+                  samm:value "[a-z]*" ;
+               ] ;
+            ] .
+         """;
+      final String entity = """
+         :other a samm:Property ;
+            samm:characteristic [
+               a samm-c:SingleEntity ;
+               samm:dataType :CodeConstraints ;
+            ] .
+
+         :CodeConstraints a samm:Entity ;
+            samm:properties ( :name ) .
+
+         :name a samm:Property ;
+            samm:characteristic samm-c:Text .
+         """;
+      final String modelWithEntity = modelWithoutEntity.replace( "OTHER_PROPERTY", ":other" ) + entity;
+
+      assertThat( holderNames( generate( modelWithoutEntity.replace( "OTHER_PROPERTY", "" ), config() ), "MetaOrder" ) )
+            .containsExactly( "CodeConstraints" );
+      assertThat( holderNames( generate( modelWithEntity, config() ), "MetaOrder" ) ).containsExactly( "CodeConstraints" );
+
+      final JavaCodeGenerationConfig sharedConfig = config();
+      generate( modelWithEntity, sharedConfig );
+      assertThat( holderNames( generate( modelWithEntity, sharedConfig ), "MetaOrder" ) ).containsExactly( "CodeConstraints" );
+   }
+
+   @Test
+   void testRangeBoundsThatAreNotFiniteGetNoConstants() throws IOException {
+      final GenerationResult result = generate( PREFIXES + """
+         :AspectWithInfiniteBounds a samm:Aspect ;
+            samm:properties ( :temperature :pressure ) ;
+            samm:operations ( ) .
+
+         :temperature a samm:Property ;
+            samm:characteristic [
+               a samm-c:Trait ;
+               samm-c:baseCharacteristic [
+                  a samm:Characteristic ;
+                  samm:dataType xsd:double ;
+               ] ;
+               samm-c:constraint [
+                  a samm-c:RangeConstraint ;
+                  samm-c:minValue "-INF"^^xsd:double ;
+                  samm-c:maxValue "10.5"^^xsd:double ;
+               ] ;
+            ] .
+
+         :pressure a samm:Property ;
+            samm:characteristic [
+               a samm-c:Trait ;
+               samm-c:baseCharacteristic [
+                  a samm:Characteristic ;
+                  samm:dataType xsd:float ;
+               ] ;
+               samm-c:constraint [
+                  a samm-c:RangeConstraint ;
+                  samm-c:minValue "0.5"^^xsd:float ;
+                  samm-c:maxValue "INF"^^xsd:float ;
+               ] ;
+            ] .
+         """, config() );
+      final Class<?> metaClass = findGeneratedClass( result, PACKAGE, "MetaAspectWithInfiniteBounds" );
+
+      assertConstants( nested( metaClass, "TemperatureConstraints", "RangeConstraint" ),
+            Map.of( "MAX_VALUE", "10.5", "UPPER_BOUND_INCLUSIVE", true ) );
+      assertConstants( nested( metaClass, "PressureConstraints", "RangeConstraint" ),
+            Map.of( "MIN_VALUE", "0.5", "LOWER_BOUND_INCLUSIVE", true ) );
+   }
+
+   @Test
+   void testRegexRetainsImportedTypeNames() throws IOException {
+      final String regex = "^java.util.Optional$|^javaXutilXList$";
+      final GenerationResult result = generate( MODEL.replace( "^[a-z]+$", regex ), config() );
+      final Class<?> metaClass = findGeneratedClass( result, PACKAGE, "MetaAspectWithConstraintConstants" );
+      assertConstants( nested( metaClass, "CodeConstraints2", "MyRegex" ), Map.of( "VALUE", regex ) );
+   }
+
+   @Test
+   void testConstantsForEitherBranches() throws IOException {
+      final GenerationResult result = generate( PREFIXES + """
+         :Demo a samm:Aspect ;
+            samm:properties ( :choice ) ;
+            samm:operations () .
+
+         :choice a samm:Property ; samm:characteristic :Choice .
+         :Choice a samm-c:Either ;
+            samm-c:left [ a samm-c:Trait ;
+               samm-c:baseCharacteristic samm-c:Text ;
+               samm-c:constraint :LeftRegex ] ;
+            samm-c:right [ a samm-c:Trait ;
+               samm-c:baseCharacteristic [ a samm:Characteristic ; samm:dataType xsd:int ] ;
+               samm-c:constraint [ a samm-c:RangeConstraint ; samm-c:minValue "5"^^xsd:int ] ] .
+
+         :LeftRegex a samm-c:RegularExpressionConstraint ; samm:value "^[A-Z]+$" .
+         """, config() );
+      final Class<?> metaClass = findGeneratedClass( result, PACKAGE, "MetaDemo" );
+      final Class<?> choice = nested( metaClass, "ChoiceConstraints" );
+      assertConstants( nested( choice, "Left", "LeftRegex" ), Map.of( "VALUE", "^[A-Z]+$" ) );
+      assertConstants( nested( choice, "Right", "RangeConstraint" ), Map.of( "MIN_VALUE", 5, "LOWER_BOUND_INCLUSIVE", true ) );
+   }
+
+   @Test
+   void testConstantsForCollectionElementsAndWrappedTraits() throws Exception {
+      final GenerationResult result = generate( PREFIXES + """
+         :AspectWithCollectionConstraints a samm:Aspect ;
+            samm:properties ( :codes :name ) ;
+            samm:operations ( ) .
+
+         :codes a samm:Property ;
+            samm:characteristic [
+               a samm-c:Trait ;
+               samm-c:baseCharacteristic [
+                  a samm-c:List ;
+                  samm:dataType xsd:string ;
+                  samm-c:elementCharacteristic [
+                     a samm-c:Trait ;
+                     samm-c:baseCharacteristic samm-c:Text ;
+                     samm-c:constraint :CodeRegex ;
+                  ] ;
+               ] ;
+               samm-c:constraint [
+                  a samm-c:LengthConstraint ;
+                  samm-c:maxValue "3"^^xsd:nonNegativeInteger ;
+               ] ;
+            ] .
+
+         :CodeRegex a samm-c:RegularExpressionConstraint ;
+            samm:value "[a-z]+" .
+
+         :name a samm:Property ;
+            samm:characteristic [
+               a samm-c:Trait ;
+               samm-c:baseCharacteristic [
+                  a samm-c:Trait ;
+                  samm-c:baseCharacteristic samm-c:Text ;
+                  samm-c:constraint [
+                     a samm-c:RegularExpressionConstraint ;
+                     samm:value "[A-Z][a-z]*" ;
+                  ] ;
+               ] ;
+               samm-c:constraint [
+                  a samm-c:LengthConstraint ;
+                  samm-c:maxValue "10"^^xsd:nonNegativeInteger ;
+               ] ;
+            ] .
+         """, config() );
+      final Class<?> metaClass = findGeneratedClass( result, PACKAGE, "MetaAspectWithCollectionConstraints" );
+
+      final Class<?> codesConstraints = nested( metaClass, "CodesConstraints" );
+      assertThat( Arrays.stream( codesConstraints.getDeclaredClasses() ).map( Class::getSimpleName ) )
+            .containsExactlyInAnyOrder( "LengthConstraint", "Element" );
+      assertConstants( nested( codesConstraints, "LengthConstraint" ), Map.of( "MAX_VALUE", 3 ) );
+      assertConstants( nested( codesConstraints, "Element", "CodeRegex" ), Map.of( "VALUE", "[a-z]+" ) );
+
+      final Class<?> nameConstraints = nested( metaClass, "NameConstraints" );
+      assertThat( Arrays.stream( nameConstraints.getDeclaredClasses() ).map( Class::getSimpleName ) )
+            .containsExactlyInAnyOrder( "LengthConstraint", "RegularExpressionConstraint" );
+      assertConstants( nested( nameConstraints, "RegularExpressionConstraint" ), Map.of( "VALUE", "[A-Z][a-z]*" ) );
+
+      final QualifiedName requestParametersName = new QualifiedName( "CodesRequest", PACKAGE );
+      final Map<QualifiedName, String> sources = new LinkedHashMap<>( result.getGeneratedSources() );
+      sources.put( requestParametersName, """
+         package org.eclipse.esmf.test;
+
+         import java.util.List;
+
+         import jakarta.validation.constraints.Pattern;
+         import jakarta.validation.constraints.Size;
+
+         public class CodesRequest {
+            public void find(
+                  @Size( max = MetaAspectWithCollectionConstraints.CodesConstraints.LengthConstraint.MAX_VALUE )
+                  final List<@Pattern( regexp = MetaAspectWithCollectionConstraints.CodesConstraints.Element.CodeRegex.VALUE )
+                        String> codes ) {
+            }
+         }
+         """ );
+      final Class<?> codesRequest = JavaCompiler.compile( new ArrayList<>( sources.keySet() ), sources, List.of() ).compilationUnits()
+            .get( requestParametersName );
+      final Object instance = codesRequest.getConstructor().newInstance();
+      final Method find = codesRequest.getMethod( "find", List.class );
+      final Validator validator = validator();
+      assertThat( validator.forExecutables().validateParameters( instance, find, new Object[] { List.of( "ab", "cd" ) } ) ).isEmpty();
+      assertThat( validator.forExecutables().validateParameters( instance, find, new Object[] { List.of( "ab", "CD" ) } ) ).hasSize( 1 );
+      assertThat( validator.forExecutables().validateParameters( instance, find, new Object[] { List.of( "a", "b", "c", "d" ) } ) )
+            .hasSize( 1 );
+   }
+
+   private static List<String> holderNames( final GenerationResult result, final String metaClassName ) {
+      return Arrays.stream( findGeneratedClass( result, PACKAGE, metaClassName ).getDeclaredClasses() ).map( Class::getSimpleName )
+            .toList();
+   }
+
+   private static Validator validator() {
+      return Validation.byDefaultProvider().configure()
+            .messageInterpolator( new ParameterMessageInterpolator() )
+            .buildValidatorFactory()
+            .getValidator();
+   }
+
    private List<String> violatedParameters( final Validator validator, final Object instance, final Method method,
          final Object[] arguments ) {
       final Set<ConstraintViolation<Object>> violations = validator.forExecutables().validateParameters( instance, method, arguments );
@@ -273,14 +521,21 @@ class StaticConstraintConstantsTest extends StaticMetaModelGeneratorTest {
    }
 
    private GenerationResult generate() throws IOException {
-      final Aspect aspect = new AspectModelLoader().load( MODEL, URI.create( "inmemory" ) ).aspect();
-      final JavaCodeGenerationConfig config = JavaCodeGenerationConfigBuilder.builder()
+      return generate( MODEL, config() );
+   }
+
+   private GenerationResult generate( final String model, final JavaCodeGenerationConfig config ) throws IOException {
+      final Aspect aspect = new AspectModelLoader().load( model, URI.create( "inmemory" ) ).aspect();
+      return TestContext.generateStaticAspectCode().apply( List.of( new AspectModelJavaGenerator( aspect, config ),
+            new StaticMetaModelJavaGenerator( aspect, config ) ) );
+   }
+
+   private static JavaCodeGenerationConfig config() {
+      return JavaCodeGenerationConfigBuilder.builder()
             .enableJacksonAnnotations( false )
             .executeLibraryMacros( false )
             .packageName( PACKAGE )
             .build();
-      return TestContext.generateStaticAspectCode().apply( List.of( new AspectModelJavaGenerator( aspect, config ),
-            new StaticMetaModelJavaGenerator( aspect, config ) ) );
    }
 
    private static Class<?> nested( final Class<?> outerClass, final String... simpleNames ) {

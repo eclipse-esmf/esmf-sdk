@@ -15,9 +15,13 @@ package org.eclipse.esmf.aspectmodel.java.metamodel;
 
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -29,11 +33,14 @@ import org.eclipse.esmf.aspectmodel.java.JavaCodeGenerationConfig;
 import org.eclipse.esmf.aspectmodel.java.StructuredValuePropertiesDeconstructor;
 import org.eclipse.esmf.metamodel.BoundDefinition;
 import org.eclipse.esmf.metamodel.Characteristic;
+import org.eclipse.esmf.metamodel.CollectionValue;
 import org.eclipse.esmf.metamodel.ComplexType;
 import org.eclipse.esmf.metamodel.Constraint;
+import org.eclipse.esmf.metamodel.EntityInstance;
 import org.eclipse.esmf.metamodel.Property;
 import org.eclipse.esmf.metamodel.ScalarValue;
 import org.eclipse.esmf.metamodel.StructureElement;
+import org.eclipse.esmf.metamodel.Value;
 import org.eclipse.esmf.metamodel.characteristic.Collection;
 import org.eclipse.esmf.metamodel.characteristic.Either;
 import org.eclipse.esmf.metamodel.characteristic.Enumeration;
@@ -48,29 +55,11 @@ import org.eclipse.esmf.metamodel.constraint.RegularExpressionConstraint;
 
 import org.apache.commons.lang3.StringUtils;
 
-/**
- * Generates nested classes for a static meta class that hold the values of the Constraints of the
- * Properties as compile-time
- * constants. Java annotations only accept constant values, so these constants allow using the
- * Constraints from the Aspect Model in
- * annotations, for example to validate request parameters:
- *
- * <pre>{@code
- * &#64;Pattern( regexp = MetaMyAspect.MyPropertyConstraints.MyRegex.VALUE )
- * }</pre>
- *
- * For every Property with a {@link Trait}, a nested class {@code <PropertyName>Constraints} is
- * generated. It contains one nested
- * class per Constraint: a named Constraint uses its own name, an anonymous Constraint uses the name
- * of its type, for example
- * {@code RegularExpressionConstraint}. When two classes would get the same name, or a name would
- * hide a class that the static meta
- * class uses, a number is added to the name. The Constraints are sorted by name and values first,
- * so the names are stable.
- */
+/** Generates compile-time constants for using SAMM constraints in Java annotations. */
 public class StaticConstraintConstantsGenerator {
    private static final String HOLDER_SUFFIX = "Constraints";
    private static final String STRING = "String";
+   private static final String META = "Meta";
 
    private record Constant(
          String type, String name, String literal
@@ -87,6 +76,10 @@ public class StaticConstraintConstantsGenerator {
          return baseName + constants.stream().map( Constant::declaration ).collect( Collectors.joining() );
       }
    }
+
+   private record ConstraintGroup(
+         List<ConstraintClass> constraintClasses, Map<String, ConstraintGroup> children
+   ) {}
 
    /**
     * Generates the nested constant classes for all Properties of the given element.
@@ -105,8 +98,8 @@ public class StaticConstraintConstantsGenerator {
       final Set<String> reservedHolderNames = namesInScope( element, properties, metaClassName, config );
       final StringBuilder result = new StringBuilder();
       for ( final Property property : properties ) {
-         final List<ConstraintClass> constraintClasses = constraintClasses( property );
-         if ( constraintClasses.isEmpty() ) {
+         final Optional<ConstraintGroup> constraintGroup = property.getCharacteristic().flatMap( this::constraintGroup );
+         if ( constraintGroup.isEmpty() ) {
             continue;
          }
          final String holderName = uniqueName( toTypeName( property.getName() ) + HOLDER_SUFFIX, reservedHolderNames );
@@ -116,78 +109,149 @@ public class StaticConstraintConstantsGenerator {
                .append( "}, usable in annotations. */\n" );
          result.append( "public static final class " ).append( holderName ).append( " {\n" );
          result.append( "private " ).append( holderName ).append( "() {}\n\n" );
-
-         // A nested class must not have the name of an enclosing class. The name String is reserved,
-         // because the constants use the type String.
-         final Set<String> usedConstraintNames = new HashSet<>( Set.of( metaClassName, holderName, STRING ) );
-         for ( final ConstraintClass constraintClass : constraintClasses ) {
-            final String className = uniqueName( constraintClass.baseName(), usedConstraintNames );
-            usedConstraintNames.add( className );
-            result.append( "/** " ).append( constraintClass.description() ).append( " */\n" );
-            result.append( "public static final class " ).append( className ).append( " {\n" );
-            result.append( "private " ).append( className ).append( "() {}\n\n" );
-            constraintClass.constants().forEach( constant -> result.append( constant.declaration() ).append( "\n" ) );
-            result.append( "}\n\n" );
-         }
+         appendConstraintGroup( result, constraintGroup.get(), List.of( metaClassName, holderName ) );
          result.append( "}\n\n" );
       }
       return result.toString();
    }
 
-   /**
-    * Collects names that a nested class of the static meta class must not use, because it would hide a
-    * type that the static meta
-    * class refers to: the meta class itself, imported types, the class of the element and its super
-    * type, and the classes of the
-    * Entities and Enumerations that the Properties use.
-    */
+   private void appendConstraintGroup( final StringBuilder result, final ConstraintGroup group,
+         final List<String> enclosingClassNames ) {
+      final Set<String> usedNames = new HashSet<>( enclosingClassNames );
+      usedNames.add( STRING );
+      // Reserve the structural names first so adding a named constraint cannot rename a branch.
+      group.children().forEach( ( role, child ) -> {
+         final String className = uniqueName( role, usedNames );
+         usedNames.add( className );
+         result.append( "/** Constraint values for " ).append( role ).append( ". */\n" );
+         result.append( "public static final class " ).append( className ).append( " {\n" );
+         result.append( "private " ).append( className ).append( "() {}\n\n" );
+         final List<String> enclosingNames = new ArrayList<>( enclosingClassNames );
+         enclosingNames.add( className );
+         appendConstraintGroup( result, child, enclosingNames );
+         result.append( "}\n\n" );
+      } );
+
+      for ( final ConstraintClass constraintClass : group.constraintClasses() ) {
+         final String className = uniqueName( constraintClass.baseName(), usedNames );
+         usedNames.add( className );
+         result.append( "/** " ).append( constraintClass.description() ).append( " */\n" );
+         result.append( "public static final class " ).append( className ).append( " {\n" );
+         result.append( "private " ).append( className ).append( "() {}\n\n" );
+         constraintClass.constants().forEach( constant -> result.append( constant.declaration() ).append( "\n" ) );
+         result.append( "}\n\n" );
+      }
+   }
+
+   // The import tracker spans generated classes. Use the current model to resolve local name
+   // collisions.
    private Set<String> namesInScope( final StructureElement element, final List<Property> properties, final String metaClassName,
          final JavaCodeGenerationConfig config ) {
       final Set<String> names = new HashSet<>();
       names.add( metaClassName );
       names.add( AspectModelJavaUtil.generateClassName( element, config ) );
+      names.add( META + element.getName() );
       config.importTracker().getUsedImports().stream()
+            .filter( usedImport -> !isInGeneratedPackage( usedImport, config ) )
             .map( usedImport -> usedImport.substring( usedImport.lastIndexOf( '.' ) + 1 ) )
             .forEach( names::add );
       if ( element instanceof final ComplexType complexType ) {
-         complexType.getExtends().ifPresent( superType -> {
-            names.add( AspectModelJavaUtil.generateClassName( superType, config ) );
-            names.add( "Meta" + AspectModelJavaUtil.generateClassName( superType, config ) );
-         } );
+         complexType.getExtends().ifPresent( superType -> collectComplexTypeNames( superType, config, names ) );
       }
+      final Set<Object> visited = identitySet();
       properties.forEach( property -> property.getCharacteristic()
-            .ifPresent( characteristic -> collectTypeNames( characteristic, config, names ) ) );
+            .ifPresent( characteristic -> collectTypeNames( characteristic, config, names, visited ) ) );
       return names;
    }
 
-   private void collectTypeNames( final Characteristic characteristic, final JavaCodeGenerationConfig config, final Set<String> names ) {
+   private static Set<Object> identitySet() {
+      return Collections.newSetFromMap( new IdentityHashMap<>() );
+   }
+
+   private boolean isInGeneratedPackage( final String usedImport, final JavaCodeGenerationConfig config ) {
+      final int lastDot = usedImport.lastIndexOf( '.' );
+      return lastDot >= 0 && usedImport.substring( 0, lastDot ).equals( config.packageName() );
+   }
+
+   private void collectTypeNames( final Characteristic characteristic, final JavaCodeGenerationConfig config, final Set<String> names,
+         final Set<Object> visited ) {
+      if ( !visited.add( characteristic ) ) {
+         return;
+      }
       if ( characteristic instanceof final Trait trait ) {
-         collectTypeNames( trait.getBaseCharacteristic(), config, names );
+         collectTypeNames( trait.getBaseCharacteristic(), config, names, visited );
          return;
       }
       if ( characteristic instanceof final Either either ) {
-         collectTypeNames( either.getLeft(), config, names );
-         collectTypeNames( either.getRight(), config, names );
+         collectTypeNames( either.getLeft(), config, names, visited );
+         collectTypeNames( either.getRight(), config, names, visited );
          return;
       }
       if ( characteristic instanceof final Collection collection ) {
-         collection.getElementCharacteristic().ifPresent( elementCharacteristic -> collectTypeNames( elementCharacteristic, config,
-               names ) );
+         collection.getElementCharacteristic()
+               .ifPresent( elementCharacteristic -> collectTypeNames( elementCharacteristic, config, names, visited ) );
       }
-      if ( characteristic instanceof Enumeration ) {
+      if ( characteristic instanceof final Enumeration enumeration ) {
          names.add( AspectModelJavaUtil.generateClassName( characteristic, config ) );
+         enumeration.getValues().forEach( value -> collectValueTypeNames( value, config, names, visited ) );
       }
       characteristic.getDataType()
             .filter( ComplexType.class::isInstance )
-            .ifPresent( type -> names.add( AspectModelJavaUtil.generateClassName( type, config ) ) );
+            .map( ComplexType.class::cast )
+            .ifPresent( type -> collectComplexTypeNames( type, config, names ) );
    }
 
-   private List<ConstraintClass> constraintClasses( final Property property ) {
-      if ( property.getCharacteristic().isEmpty() || !( property.getCharacteristic().get() instanceof final Trait trait ) ) {
-         return List.of();
+   private void collectValueTypeNames( final Value value, final JavaCodeGenerationConfig config, final Set<String> names,
+         final Set<Object> visited ) {
+      if ( !visited.add( value ) ) {
+         return;
       }
+      if ( value instanceof final EntityInstance entityInstance ) {
+         collectComplexTypeNames( entityInstance.getEntityType(), config, names );
+         entityInstance.getAssertions().values().forEach( assertion -> collectValueTypeNames( assertion, config, names, visited ) );
+      } else if ( value instanceof final CollectionValue collectionValue ) {
+         collectionValue.getValues().forEach( element -> collectValueTypeNames( element, config, names, visited ) );
+      }
+   }
+
+   // Templates use both the model name and the configured Java name for static meta classes.
+   private void collectComplexTypeNames( final ComplexType complexType, final JavaCodeGenerationConfig config, final Set<String> names ) {
+      final Set<Object> visited = identitySet();
+      Optional<ComplexType> current = Optional.of( complexType );
+      while ( current.isPresent() && visited.add( current.get() ) ) {
+         final ComplexType type = current.get();
+         final String className = AspectModelJavaUtil.generateClassName( type, config );
+         names.add( className );
+         names.add( META + className );
+         names.add( META + type.getName() );
+         current = type.getExtends();
+      }
+   }
+
+   private Optional<ConstraintGroup> constraintGroup( final Characteristic characteristic ) {
+      final List<Constraint> constraints = new ArrayList<>();
+      Characteristic current = characteristic;
+      while ( current instanceof final Trait trait ) {
+         constraints.addAll( trait.getConstraints() );
+         current = trait.getBaseCharacteristic();
+      }
+      final Map<String, ConstraintGroup> children = new LinkedHashMap<>();
+      if ( current instanceof final Collection collection ) {
+         collection.getElementCharacteristic().flatMap( this::constraintGroup ).ifPresent( child -> children.put( "Element", child ) );
+      } else if ( current instanceof final Either either ) {
+         constraintGroup( either.getLeft() ).ifPresent( child -> children.put( "Left", child ) );
+         constraintGroup( either.getRight() ).ifPresent( child -> children.put( "Right", child ) );
+      }
+      final List<ConstraintClass> constraintClasses = constraintClasses( constraints );
+      if ( constraintClasses.isEmpty() && children.isEmpty() ) {
+         return Optional.empty();
+      }
+      return Optional.of( new ConstraintGroup( constraintClasses, children ) );
+   }
+
+   private List<ConstraintClass> constraintClasses( final List<Constraint> constraints ) {
       final List<ConstraintClass> result = new ArrayList<>();
-      for ( final Constraint constraint : trait.getConstraints() ) {
+      for ( final Constraint constraint : constraints ) {
          final List<Constant> constants = constants( constraint );
          final Optional<String> typeName = constraintTypeName( constraint );
          if ( constants.isEmpty() || typeName.isEmpty() ) {
@@ -199,8 +263,7 @@ public class StaticConstraintConstantsGenerator {
                : "Values of the " + typeName.get() + " {@code " + forComment( constraint.getName() ) + "}.";
          result.add( new ConstraintClass( baseName, description, constants ) );
       }
-      // The order of Constraints in the model is not stable, so sort them to always generate the same
-      // names
+      // Stable ordering keeps numbered names reproducible.
       result.sort( Comparator.comparing( ConstraintClass::sortKey ) );
       return result;
    }
@@ -221,12 +284,13 @@ public class StaticConstraintConstantsGenerator {
          lengthConstraint.getMinValue().ifPresent( value -> constants.add( integerConstant( "MIN_VALUE", value ) ) );
          lengthConstraint.getMaxValue().ifPresent( value -> constants.add( integerConstant( "MAX_VALUE", value ) ) );
       } else if ( constraint instanceof final RangeConstraint rangeConstraint ) {
-         rangeConstraint.getMinValue().ifPresent( value -> {
+         // Decimal bounds in validation annotations must be finite.
+         rangeConstraint.getMinValue().filter( this::isFinite ).ifPresent( value -> {
             constants.add( rangeConstant( "MIN_VALUE", value ) );
             constants.add( booleanConstant( "LOWER_BOUND_INCLUSIVE",
                   rangeConstraint.getLowerBoundDefinition() != BoundDefinition.GREATER_THAN ) );
          } );
-         rangeConstraint.getMaxValue().ifPresent( value -> {
+         rangeConstraint.getMaxValue().filter( this::isFinite ).ifPresent( value -> {
             constants.add( rangeConstant( "MAX_VALUE", value ) );
             constants.add( booleanConstant( "UPPER_BOUND_INCLUSIVE",
                   rangeConstraint.getUpperBoundDefinition() != BoundDefinition.LESS_THAN ) );
@@ -244,13 +308,17 @@ public class StaticConstraintConstantsGenerator {
       return constants;
    }
 
-   /**
-    * Range values keep their Java type when it is a primitive integer type, so they can be used in
-    * annotations such as {@code @Min}.
-    * All other values, for example decimals, floating point numbers, dates and durations, become
-    * Strings, as used by
-    * annotations such as {@code @DecimalMin}.
-    */
+   private boolean isFinite( final ScalarValue scalarValue ) {
+      final Object value = scalarValue.getValue();
+      if ( value instanceof final Double doubleValue ) {
+         return Double.isFinite( doubleValue );
+      }
+      if ( value instanceof final Float floatValue ) {
+         return Float.isFinite( floatValue );
+      }
+      return true;
+   }
+
    private Constant rangeConstant( final String name, final ScalarValue scalarValue ) {
       final Object value = scalarValue.getValue();
       if ( value instanceof Integer || value instanceof Short || value instanceof Byte ) {
@@ -263,10 +331,6 @@ public class StaticConstraintConstantsGenerator {
       return stringConstant( name, value.toString() );
    }
 
-   /**
-    * Lengths become an {@code int} when the value fits, so they can be used in {@code @Size}. Larger
-    * values become a {@code long}.
-    */
    private Constant integerConstant( final String name, final BigInteger value ) {
       if ( value.bitLength() < Integer.SIZE ) {
          return new Constant( "int", name, value.toString() );
