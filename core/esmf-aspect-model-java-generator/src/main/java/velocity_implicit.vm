@@ -13,6 +13,7 @@
 #* @vtlvariable name="Collection" type="java.lang.Class<org.eclipse.esmf.metamodel.characteristic.Collection>" *#
 #* @vtlvariable name="ComplexType" type="java.lang.Class<org.eclipse.esmf.metamodel.ComplexType>" *#
 #* @vtlvariable name="Constraint" type="java.lang.Class<org.eclipse.esmf.metamodel.Constraint>" *#
+#* @vtlvariable name="constraintConstants" type="org.eclipse.esmf.aspectmodel.java.metamodel.StaticConstraintConstantsGenerator" *#
 #* @vtlvariable name="context" type="org.eclipse.esmf.aspectmodel.java.metamodel.StaticCodeGenerationContext" *#
 #* @vtlvariable name="currentYear" type="java.time.Year" *#
 #* @vtlvariable name="DatatypeConfigurationException" type="java.lang.Class<javax.xml.datatype.DatatypeConfigurationException>" *#

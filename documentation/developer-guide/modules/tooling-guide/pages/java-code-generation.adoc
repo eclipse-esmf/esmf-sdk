@@ -136,6 +136,67 @@ To use the generated static meta classes, you need the following additional depe
 
 include::esmf-developer-guide:ROOT:partial$esmf-aspect-static-meta-model-java-artifact.adoc[]
 
+[[using-constraint-values-in-annotations]]
+=== Using Constraint Values in Annotations
+
+Java annotations only accept constant values. For this reason, the static meta classes also contain
+the values of the Constraints of each Property as constants. This lets you use the Constraints of
+the Aspect Model in annotations, for example to validate the parameters of a REST API.
+
+Consider the following Property with one named and one anonymous Constraint:
+
+[source,turtle]
+----
+:code a samm:Property ;
+   samm:characteristic :CodeTrait .
+
+:CodeTrait a samm-c:Trait ;
+   samm-c:baseCharacteristic samm-c:Text ;
+   samm-c:constraint :CodeRegex ;
+   samm-c:constraint [
+      a samm-c:LengthConstraint ;
+      samm-c:maxValue "5"^^xsd:nonNegativeInteger ;
+   ] .
+
+:CodeRegex a samm-c:RegularExpressionConstraint ;
+   samm:value "[a-z]+" .
+----
+
+The static meta class `MetaMyAspect` then contains a nested class `CodeConstraints` with one nested
+class per Constraint. A named Constraint uses its own name, and an anonymous Constraint uses the name
+of its type:
+
+[source,java]
+----
+public void findByCode(
+      @Pattern( regexp = MetaMyAspect.CodeConstraints.CodeRegex.VALUE )
+      @Size( max = MetaMyAspect.CodeConstraints.LengthConstraint.MAX_VALUE )
+      final String code ) {
+   // ...
+}
+----
+
+The following constants are generated:
+
+[width="100%",options="header"]
+|===
+| Constraint | Constants
+| RegularExpressionConstraint | `VALUE` (`String`)
+| LengthConstraint | `MIN_VALUE`, `MAX_VALUE` (`int`, or `long` for values that do not fit into an `int`)
+| RangeConstraint | `MIN_VALUE`, `MAX_VALUE` (`int`, `long`, `short` or `byte` for these data types, otherwise
+  `String`, as used by `@DecimalMin` and `@DecimalMax`), `LOWER_BOUND_INCLUSIVE`, `UPPER_BOUND_INCLUSIVE` (`boolean`)
+| FixedPointConstraint | `SCALE`, `INTEGER` (`int`)
+| EncodingConstraint | `VALUE` (`String`, the name of the character set)
+| LanguageConstraint | `LANGUAGE_CODE` (`String`)
+| LocaleConstraint | `LOCALE_CODE` (`String`)
+|===
+
+When two nested classes would get the same name, for example for two anonymous Constraints of the
+same type, a number is added to one of the names, e.g. `RegularExpressionConstraint2`. The order
+depends on the Constraint values, not on the order in the model file, so the names stay the same
+when you generate the code again. A number is also added when a name would hide another class that
+the static meta class uses, e.g. an Entity with the same name.
+
 [[providing-custom-macros-for-code-generation]]
 === Providing Custom Macros for Code Generation
 

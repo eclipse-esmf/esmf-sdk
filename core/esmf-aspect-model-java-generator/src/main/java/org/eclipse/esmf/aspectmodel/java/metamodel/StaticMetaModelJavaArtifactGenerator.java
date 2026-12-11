@@ -155,6 +155,7 @@ public class StaticMetaModelJavaArtifactGenerator<E extends StructureElement> im
             .put( "Collection", Collection.class )
             .put( "Collections", Collections.class )
             .put( "Constraint", Constraint.class )
+            .put( "constraintConstants", new StaticConstraintConstantsGenerator() )
             .put( "context", new StaticCodeGenerationContext( config, modelUrnPrefix, characteristicBaseUrn, null, null, null ) )
             .put( "currentYear", Year.now() )
             .put( "DatatypeConfigurationException", DatatypeConfigurationException.class )

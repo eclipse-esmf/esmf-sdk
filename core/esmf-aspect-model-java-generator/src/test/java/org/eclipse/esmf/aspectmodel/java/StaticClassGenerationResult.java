@@ -58,7 +58,7 @@ public class StaticClassGenerationResult extends GenerationResult {
          final Map<String, Set<String>> expectedBaseAttributeArguments ) {
       assertThat( compilationUnits ).containsKey( className );
 
-      final List<FieldDeclaration> fields = compilationUnits.get( className ).findAll( FieldDeclaration.class );
+      final List<FieldDeclaration> fields = topLevelFields( className );
       for ( final FieldDeclaration field : fields ) {
          final String fieldName = field.resolve().getName();
          if ( !expectedBaseAttributeArguments.containsKey( fieldName ) ) {
@@ -94,7 +94,7 @@ public class StaticClassGenerationResult extends GenerationResult {
          final Map<String, String> expectedConstructorArgument, final int constructorArgumentIndex ) {
       assertThat( compilationUnits ).containsKey( className );
 
-      final List<FieldDeclaration> fields = compilationUnits.get( className ).findAll( FieldDeclaration.class );
+      final List<FieldDeclaration> fields = topLevelFields( className );
 
       fields.stream()
             .filter( field -> expectedConstructorArgument.containsKey( field.resolve().getName() ) )
@@ -166,7 +166,7 @@ public class StaticClassGenerationResult extends GenerationResult {
          final Map<String, String> expectedMethodBodies ) {
       assertThat( compilationUnits ).containsKey( className );
 
-      final List<FieldDeclaration> fields = compilationUnits.get( className ).findAll( FieldDeclaration.class );
+      final List<FieldDeclaration> fields = topLevelFields( className );
       for ( final FieldDeclaration field : fields ) {
          final String fieldName = field.resolve().getName();
          if ( !propertyName.equals( fieldName ) ) {
