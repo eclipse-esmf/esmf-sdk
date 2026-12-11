@@ -118,7 +118,7 @@ class GenerationResult {
          final Map<String, String> annotations ) {
       assertThat( compilationUnits ).containsKey( className );
 
-      final List<FieldDeclaration> fields = compilationUnits.get( className ).findAll( FieldDeclaration.class );
+      final List<FieldDeclaration> fields = topLevelFields( className );
       assertThat( fields ).hasSize( fieldTypesOrTypeNames.size() );
       assertThat( fields ).extracting( field -> field.resolve().getName() )
             .containsExactlyInAnyOrderElementsOf( fieldTypesOrTypeNames.keySet() );
@@ -144,9 +144,13 @@ class GenerationResult {
       }
    }
 
+   List<FieldDeclaration> topLevelFields( final String className ) {
+      return compilationUnits.get( className ).getType( 0 ).getFields();
+   }
+
    void assertCollectionElementValidationAnnotations( final String className, final String fieldName,
          final String expectedFieldDeclaration ) {
-      final List<FieldDeclaration> fields = compilationUnits.get( className ).findAll( FieldDeclaration.class );
+      final List<FieldDeclaration> fields = topLevelFields( className );
       fields.stream().filter( fieldDeclaration -> fieldDeclaration.resolve().getName().equals( fieldName ) )
             .forEach( fieldDeclaration -> {
                final String actualFieldDeclaration = fieldDeclaration.toString().replaceAll( "\\s", "" );
@@ -371,6 +375,10 @@ class GenerationResult {
 
    Class<?> getGeneratedClass( final QualifiedName qualifiedName ) {
       return generatedClasses.get( qualifiedName );
+   }
+
+   Map<QualifiedName, String> getGeneratedSources() {
+      return sources;
    }
 
    String getGeneratedSource( final QualifiedName qualifiedName ) {

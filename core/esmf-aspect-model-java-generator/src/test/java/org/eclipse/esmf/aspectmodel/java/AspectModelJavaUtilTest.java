@@ -15,6 +15,7 @@ package org.eclipse.esmf.aspectmodel.java;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
@@ -25,6 +26,7 @@ import org.eclipse.esmf.test.shared.arbitraries.PropertyBasedTest;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.Tuple;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -50,6 +52,24 @@ class AspectModelJavaUtilTest extends PropertyBasedTest {
    boolean generatedEnumKeysAreValidJavaIdentifiers( @ForAll( "anyValidTypeValuePair" ) final Tuple.Tuple2<Type, Value> tuple ) {
       final String result = AspectModelJavaUtil.generateEnumKey( tuple.get2() );
       return isValidJavaIdentifier( result );
+   }
+
+   @Test
+   void shortensOnlyImportedTypeReferencesInJavaCode() {
+      final JavaCodeGenerationConfig config = JavaCodeGenerationConfigBuilder.builder().build();
+      config.importTracker().importExplicit( Optional.class );
+      final String literalsAndComments = """
+         // java.util.Optional
+         /* java.util.Optional */
+         char quote = '"';
+         String quoted = "escaped \\"java.util.Optional\\"";
+         String block = \"""
+            java.util.Optional
+            \""";
+         java.util.OptionalInt untouched;
+         """;
+      assertThat( AspectModelJavaUtil.applyImports( literalsAndComments + "java.util.Optional.empty()", config ) )
+            .isEqualTo( literalsAndComments + "Optional.empty()" );
    }
 
    @ParameterizedTest

@@ -74,6 +74,14 @@ public class AspectModelJavaUtil {
 
    public static final Converter<String, String> TO_CONSTANT = CaseFormat.UPPER_CAMEL.converterTo( CaseFormat.UPPER_UNDERSCORE );
 
+   private static final String JAVA_IDENTIFIER = "\\p{javaJavaIdentifierStart}\\p{javaJavaIdentifierPart}*+";
+   private static final Pattern JAVA_SOURCE_TOKEN = Pattern.compile(
+         "//[^\\r\\n]*|/\\*.*?\\*/"
+               + "|\"\"\"(?:[^\"\\\\]++|\\\\.|\"(?!\"\"))*+\"\"\""
+               + "|\"(?:[^\"\\\\]++|\\\\.)*+\"|'(?:[^'\\\\]++|\\\\.)*+'"
+               + "|(?<name>" + JAVA_IDENTIFIER + "(?:\\." + JAVA_IDENTIFIER + ")*+)",
+         Pattern.DOTALL );
+
    public static final UnicodeUnescaper UNESCAPER = new UnicodeUnescaper();
 
    public static final String CURRENT_DATE_ISO_8601 = new SimpleDateFormat( "yyyy-MM-dd'T'HH:mm:ss.SSSX" ).format( new Date() );
@@ -434,12 +442,24 @@ public class AspectModelJavaUtil {
     * name).
     */
    public static String applyImports( final String body, final JavaCodeGenerationConfig codeGenerationConfig ) {
-      String importsApplied = body;
-      for ( final String oneImport : codeGenerationConfig.importTracker().getUsedImports() ) {
-         final String className = oneImport.substring( oneImport.lastIndexOf( '.' ) + 1 );
-         importsApplied = importsApplied.replaceAll( oneImport, className );
+      final Set<String> imports = Set.copyOf( codeGenerationConfig.importTracker().getUsedImports() );
+      final Matcher tokens = JAVA_SOURCE_TOKEN.matcher( body );
+      final StringBuilder result = new StringBuilder();
+      while ( tokens.find() ) {
+         final String name = tokens.group( "name" );
+         if ( name == null || name.indexOf( '.' ) < 0 ) {
+            continue;
+         }
+         // Match the longest imported prefix so member access is preserved.
+         for ( int end = name.length(); end > 0; end = name.lastIndexOf( '.', end - 1 ) ) {
+            if ( imports.contains( name.substring( 0, end ) ) ) {
+               final String shortName = name.substring( name.lastIndexOf( '.', end - 1 ) + 1 );
+               tokens.appendReplacement( result, Matcher.quoteReplacement( shortName ) );
+               break;
+            }
+         }
       }
-      return importsApplied;
+      return tokens.appendTail( result ).toString();
    }
 
    public static boolean isPropertyNotInPayload( final Property property, final JavaCodeGenerationConfig codeGenerationConfig ) {

@@ -51,6 +51,8 @@ static {
     #end
 #end
 
+$constraintConstants.generate( $element, "Meta${className}", $codeGenerationConfig )
+
     public Class<${className}> getModelClass() {
         return ${className}.class;
     }
