@@ -35,6 +35,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.eclipse.esmf.aspectmodel.resolver.github.DocumentUriResolver;
+import org.eclipse.esmf.turtle.languageserver.lsp.WorkDoneProgress;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.ParsedDocument;
 
 import com.google.common.collect.Streams;
@@ -61,15 +62,15 @@ public class WorkspaceIndexService implements AutoCloseable {
       return thread;
    } );
    private final Function<String, ModelIndexCache> caches;
-   private final IndexProgress progress;
+   private final WorkDoneProgress progress;
    private volatile List<Path> workspaceFolders = List.of();
    private volatile ModelIndexCache cache;
 
-   public WorkspaceIndexService( final IndexProgress progress ) {
+   public WorkspaceIndexService( final WorkDoneProgress progress ) {
       this( ModelIndexCache::new, progress, new ModelFileIndexer() );
    }
 
-   WorkspaceIndexService( final Function<String, ModelIndexCache> caches, final IndexProgress progress, final ModelFileIndexer indexer ) {
+   WorkspaceIndexService( final Function<String, ModelIndexCache> caches, final WorkDoneProgress progress, final ModelFileIndexer indexer ) {
       this.caches = caches;
       this.progress = progress;
       this.indexer = indexer;
@@ -151,7 +152,7 @@ public class WorkspaceIndexService implements AutoCloseable {
    }
 
    private int scan( final boolean rebuild ) {
-      final IndexProgress.Task task = progress.begin( "Indexing workspace Models" );
+      final WorkDoneProgress.Task task = progress.begin( "Indexing workspace Models" );
       int indexedCount = 0;
       try {
          if ( rebuild ) {

@@ -37,13 +37,13 @@ import org.eclipse.esmf.turtle.languageserver.graphical.protocol.GraphicalViewRe
 import org.eclipse.esmf.turtle.languageserver.graphical.protocol.GraphicalViewResolveTargetParams;
 import org.eclipse.esmf.turtle.languageserver.graphical.protocol.GraphicalViewResolveTargetResult;
 import org.eclipse.esmf.turtle.languageserver.lsp.ResolutionStrategyService;
+import org.eclipse.esmf.turtle.languageserver.lsp.WorkDoneProgress;
 import org.eclipse.esmf.turtle.languageserver.lsp.request.ValidateDocumentParams;
 import org.eclipse.esmf.turtle.languageserver.lsp.response.ValidateDocumentResponse;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.TurtleTextDocumentService;
 import org.eclipse.esmf.turtle.languageserver.lsp.workspace.TurtleWorkspaceService;
 import org.eclipse.esmf.turtle.languageserver.structure.TurtleTokenService;
 import org.eclipse.esmf.turtle.languageserver.turtle.index.ExternalIndexService;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.IndexProgress;
 import org.eclipse.esmf.turtle.languageserver.turtle.index.RebuildIndexResult;
 import org.eclipse.esmf.turtle.languageserver.turtle.index.WorkspaceIndexService;
 
@@ -89,11 +89,11 @@ public class TurtleLanguageServer implements LanguageServer, LanguageClientAware
    private static final Logger LOG = LoggerFactory.getLogger( TurtleLanguageServer.class );
    private static volatile boolean serverRunning = true;
    private final ResolutionStrategyService resolutionStrategyService = new ResolutionStrategyService();
-   private final IndexProgress indexProgress = new IndexProgress();
-   private final WorkspaceIndexService workspaceIndexService = new WorkspaceIndexService( indexProgress );
-   private final ExternalIndexService externalIndexService = new ExternalIndexService( resolutionStrategyService, indexProgress );
+   private final WorkDoneProgress workDoneProgress = new WorkDoneProgress();
+   private final WorkspaceIndexService workspaceIndexService = new WorkspaceIndexService( workDoneProgress );
+   private final ExternalIndexService externalIndexService = new ExternalIndexService( resolutionStrategyService, workDoneProgress );
    private final TurtleTextDocumentService textDocumentService = new TurtleTextDocumentService( resolutionStrategyService,
-         workspaceIndexService, externalIndexService );
+         workspaceIndexService, externalIndexService, workDoneProgress );
    private final TurtleWorkspaceService workspaceService = new TurtleWorkspaceService( resolutionStrategyService, workspaceIndexService,
          externalIndexService );
    private volatile LanguageClient client;
@@ -133,7 +133,7 @@ public class TurtleLanguageServer implements LanguageServer, LanguageClientAware
    @Override
    public void initialized( final InitializedParams params ) {
       if ( client != null && workDoneProgressSupport ) {
-         indexProgress.enable( client );
+         workDoneProgress.enable( client );
       }
       // Indexing starts only now, the server must not send progress requests before client is initialized
       workspaceIndexService.initialize( workspaceFolders );

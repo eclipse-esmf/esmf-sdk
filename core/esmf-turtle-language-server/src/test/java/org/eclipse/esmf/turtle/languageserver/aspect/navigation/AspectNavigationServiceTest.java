@@ -18,11 +18,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.net.URI;
 
 import org.eclipse.esmf.turtle.languageserver.aspect.TestUtil;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.ExternalIndexService;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.IndexProgress;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.WorkspaceIndexService;
 import org.eclipse.esmf.turtle.languageserver.lsp.ResolutionStrategyService;
+import org.eclipse.esmf.turtle.languageserver.lsp.WorkDoneProgress;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.ParsedDocument;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.ExternalIndexService;
+import org.eclipse.esmf.turtle.languageserver.turtle.index.WorkspaceIndexService;
 
 import org.eclipse.lsp4j.Location;
 import org.eclipse.lsp4j.Position;
@@ -37,9 +37,9 @@ class AspectNavigationServiceTest {
       ex:Other ex:property ex:MyClass .
       """;
 
-   private final WorkspaceIndexService workspaceIndexService = new WorkspaceIndexService( new IndexProgress() );
+   private final WorkspaceIndexService workspaceIndexService = new WorkspaceIndexService( new WorkDoneProgress() );
    private final ExternalIndexService externalIndexService =
-         new ExternalIndexService( new ResolutionStrategyService(), new IndexProgress() );
+         new ExternalIndexService( new ResolutionStrategyService(), new WorkDoneProgress() );
    private final AspectNavigationService service = new AspectNavigationService( workspaceIndexService, externalIndexService );
 
    @AfterEach

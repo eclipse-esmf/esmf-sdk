@@ -82,6 +82,7 @@ class TurtleTextDocumentServiceLifecycleTest {
    private static List<String> ownedThreads() {
       return Thread.getAllStackTraces().keySet().stream().filter( Thread::isAlive ).map( Thread::getName )
             .filter( name -> name.startsWith( "semantic-models-async-worker" )
+                  || name.startsWith( "semantic-models-document-events-" )
                   || name.startsWith( "semantic-models-validation-" )
                   || name.startsWith( "semantic-models-validation-debounce-" )
                   || name.startsWith( "graphical-view-" ) )
@@ -89,7 +90,7 @@ class TurtleTextDocumentServiceLifecycleTest {
    }
 
    @Test
-   void repeatedOpenCloseReturnsAllDocumentOwnedStateToBaseline() throws ReflectiveOperationException {
+   void repeatedOpenCloseReturnsAllDocumentOwnedStateToBaseline() throws Exception {
       final TurtleTextDocumentService service = TurtleTextDocumentServiceTest.newTextDocumentService();
       try {
          for ( int cycle = 1; cycle <= OPEN_CLOSE_CYCLES; cycle++ ) {
@@ -99,21 +100,28 @@ class TurtleTextDocumentServiceLifecycleTest {
 
          final TreeSitterTurtleParserService parserService = field( service, "turtleParserService" );
          final ValidationCoordinator validationCoordinator = field( service, "validationCoordinator" );
-         final List<Integer> retainedStateSizes = List.of(
+         awaitCondition( () -> retainedStateSizes( service, parserService, validationCoordinator )
+               .equals( List.of( 0, 0, 0, 0 ) ), Duration.ofSeconds( 5 ) );
+
+         assertThat( retainedStateSizes( service, parserService, validationCoordinator ) )
+               .as( "retained [documents, syntax trees, ropes, validation states] after %s cycles",
+                     OPEN_CLOSE_CYCLES )
+               .containsExactly( 0, 0, 0, 0 );
+      } finally {
+         service.shutdown();
+      }
+   }
+
+   private static List<Integer> retainedStateSizes( final TurtleTextDocumentService service,
+         final TreeSitterTurtleParserService parserService, final ValidationCoordinator validationCoordinator ) {
+      try {
+         return List.of(
                mapField( service, "documents" ).size(),
                mapField( parserService, "syntaxTrees" ).size(),
                mapField( parserService, "previousDocumentStates" ).size(),
-               mapField( validationCoordinator, "fastValidationResults" ).size(),
-               mapField( validationCoordinator, "generations" ).size(),
-               mapField( validationCoordinator, "scheduledValidations" ).size(),
-               mapField( validationCoordinator, "runningValidations" ).size() );
-
-         assertThat( retainedStateSizes )
-               .as( "retained [documents, syntax trees, ropes, fast reports, generations, scheduled, running] after %s cycles",
-                     OPEN_CLOSE_CYCLES )
-               .containsExactly( 0, 0, 0, 0, 0, 0, 0 );
-      } finally {
-         service.shutdown();
+               mapField( validationCoordinator, "documentStates" ).size() );
+      } catch ( final ReflectiveOperationException exception ) {
+         throw new IllegalStateException( exception );
       }
    }
 
@@ -149,8 +157,8 @@ class TurtleTextDocumentServiceLifecycleTest {
             mapField( service, "documents" ).size(),
             mapField( parserService, "syntaxTrees" ).size(),
             mapField( parserService, "previousDocumentStates" ).size(),
-            mapField( validationCoordinator, "fastValidationResults" ).size() ) )
-                  .as( "retained [documents, syntax trees, ropes, fast reports] after owned service shutdown" )
+            mapField( validationCoordinator, "documentStates" ).size() ) )
+                  .as( "retained [documents, syntax trees, ropes, validation states] after owned service shutdown" )
                   .containsExactly( 0, 0, 0, 0 );
    }
 

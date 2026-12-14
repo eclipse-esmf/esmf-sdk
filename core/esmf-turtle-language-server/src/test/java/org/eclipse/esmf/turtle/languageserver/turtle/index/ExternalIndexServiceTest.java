@@ -32,11 +32,7 @@ import org.eclipse.esmf.aspectmodel.resolver.FileSystemStrategy;
 import org.eclipse.esmf.aspectmodel.resolver.ResolutionStrategy;
 import org.eclipse.esmf.samm.KnownVersion;
 import org.eclipse.esmf.turtle.languageserver.lsp.ResolutionStrategyService;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.ExternalIndexService;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.IndexProgress;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.ModelFileIndex;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.ModelFileIndexer;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.ModelIndexCache;
+import org.eclipse.esmf.turtle.languageserver.lsp.WorkDoneProgress;
 
 import org.eclipse.lsp4j.ProgressParams;
 import org.eclipse.lsp4j.WorkDoneProgressBegin;
@@ -52,7 +48,7 @@ class ExternalIndexServiceTest {
 
    @Test
    void refreshIndexesMetaModel() {
-      final ExternalIndexService service = new ExternalIndexService( new ResolutionStrategyService(), cache(), new IndexProgress() );
+      final ExternalIndexService service = new ExternalIndexService( new ResolutionStrategyService(), cache(), new WorkDoneProgress() );
 
       service.refresh();
 
@@ -83,7 +79,7 @@ class ExternalIndexServiceTest {
          public List<ResolutionStrategy> externalStrategies() {
             return List.of( strategy );
          }
-      }, cache(), new IndexProgress() );
+      }, cache(), new WorkDoneProgress() );
 
       service.refresh();
       assertThat( service.index().get( model.toUri() ) ).isPresent();
@@ -112,7 +108,7 @@ class ExternalIndexServiceTest {
          public List<ResolutionStrategy> externalStrategies() {
             return List.of( strategy );
          }
-      }, cache(), new IndexProgress() );
+      }, cache(), new WorkDoneProgress() );
       service.refresh();
       final ModelFileIndex indexed = service.index().get( model.toUri() ).orElseThrow();
 
@@ -136,14 +132,14 @@ class ExternalIndexServiceTest {
                }
                default -> null;
             } );
-      final IndexProgress indexProgress = new IndexProgress();
-      indexProgress.enable( client );
+      final WorkDoneProgress workDoneProgress = new WorkDoneProgress();
+      workDoneProgress.enable( client );
       final ExternalIndexService service = new ExternalIndexService( new ResolutionStrategyService() {
          @Override
          public List<ResolutionStrategy> externalStrategies() {
             return List.of();
          }
-      }, cache(), indexProgress );
+      }, cache(), workDoneProgress );
 
       service.refresh();
 
@@ -181,7 +177,7 @@ class ExternalIndexServiceTest {
          public List<ResolutionStrategy> externalStrategies() {
             return List.of( strategy );
          }
-      }, countingCache, new IndexProgress() );
+      }, countingCache, new WorkDoneProgress() );
 
       service.start();
       service.requestRefresh().get( 30, TimeUnit.SECONDS );
