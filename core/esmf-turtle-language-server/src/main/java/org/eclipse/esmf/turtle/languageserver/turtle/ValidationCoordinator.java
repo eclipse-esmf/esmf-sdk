@@ -204,7 +204,7 @@ public class ValidationCoordinator extends TurtleService implements AutoCloseabl
                         }
                         state.scheduledTask = null;
                      }
-                     LOG.debug( "[debounce] idle timeout reached, submitting document validation for URI={}", document.uri() );
+                     LOG.debug( "[validation] debounce triggered uri={}", document.uri() );
                      validateAsync( parsedDocument );
                   },
                   IDLE_VALIDATION_DELAY_SECONDS,
@@ -237,16 +237,16 @@ public class ValidationCoordinator extends TurtleService implements AutoCloseabl
       }
       final Throwable failure = unwrap( throwable );
       if ( failure instanceof CancellationException || future.isCancelled() ) {
-         LOG.debug( "[cancel] document validation cancelled for URI={}", document.uri() );
+         LOG.debug( "[validation] cancelled uri={}", document.uri() );
          return;
       }
       if ( isClosed || generation != currentGeneration ) {
-         LOG.debug( "[stale] ignoring stale result for URI={}, generation={}, current={}", document.uri(), generation,
+         LOG.debug( "[validation] ignored stale result uri={} generation={} current={}", document.uri(), generation,
                isClosed ? 0L : currentGeneration );
          return;
       }
       if ( failure != null ) {
-         LOG.error( "[error] document validation failed for URI={}", document.uri(), failure );
+         LOG.error( "[validation] failed uri={}", document.uri(), failure );
          return;
       }
       onValidationComplete.accept( document, result );
@@ -283,7 +283,7 @@ public class ValidationCoordinator extends TurtleService implements AutoCloseabl
       try {
          return provider.validate( parsedDocument );
       } catch ( final Throwable throwable ) {
-         LOG.error( "[error] unexpected runtime failure during validation for URI={}",
+         LOG.error( "[validation] unexpected runtime failure uri={}",
                parsedDocument.sourceDocument().uri(), throwable );
          return new ViolationReport( ProcessingViolationBuilder.builder()
                .message( throwable.getMessage() )
@@ -393,7 +393,7 @@ public class ValidationCoordinator extends TurtleService implements AutoCloseabl
 
       synchronized void cancelRunning( final Document document ) {
          if ( runningTask != null ) {
-            LOG.debug( "[cancel] cancelling in-flight document validation for URI={}", document.uri() );
+            LOG.debug( "[validation] cancelling in-flight uri={}", document.uri() );
             runningTask.cancel( true );
             runningTask = null;
          }

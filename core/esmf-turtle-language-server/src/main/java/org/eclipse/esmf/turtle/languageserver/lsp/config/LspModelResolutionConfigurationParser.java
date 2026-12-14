@@ -76,7 +76,7 @@ public final class LspModelResolutionConfigurationParser {
             .map( LspModelResolutionConfigurationParser::toModelSourceConfig )
             .flatMap( Optional::stream )
             .toList();
-      LOG.info( "[modelResolution config] configured {} GitHub resolution source(s)", result.size() );
+      LOG.info( "[config] configured GitHub resolution sources count={}", result.size() );
       return result;
    }
 
@@ -92,7 +92,7 @@ public final class LspModelResolutionConfigurationParser {
       try {
          return Optional.ofNullable( GSON.fromJson( section, ModelResolutionSettings.class ) );
       } catch ( final JsonParseException exception ) {
-         LOG.warn( "[modelResolution config] could not interpret settings payload: {}", exception.getMessage() );
+         LOG.warn( "[config] failed to parse settings payload", exception );
          return Optional.empty();
       }
    }
@@ -102,7 +102,7 @@ public final class LspModelResolutionConfigurationParser {
          return Optional.of( jsonElement.getAsJsonObject() );
       }
       if ( settings != null ) {
-         LOG.warn( "[modelResolution config] could not interpret settings payload of type {}", settings.getClass().getName() );
+         LOG.warn( "[config] unsupported settings payload type={}", settings.getClass().getName() );
       }
       return Optional.empty();
    }
@@ -115,7 +115,7 @@ public final class LspModelResolutionConfigurationParser {
                .token( nonBlank( entry.token() ).orElse( null ) )
                .build() );
       } catch ( final RuntimeException exception ) {
-         LOG.warn( "[modelResolution config] ignoring invalid GitHub repository entry '{}': {}", entry, exception.getMessage() );
+         LOG.warn( "[config] ignored invalid GitHub repository entry={} reason={}", entry, exception.getMessage() );
          return Optional.empty();
       }
    }

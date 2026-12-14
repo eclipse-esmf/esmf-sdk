@@ -86,7 +86,7 @@ public class MetaModelStrategy implements ResolutionStrategy {
          final String classpathPath = "samm/" + elementType + "/" + version + "/" + filename;
          final Optional<URL> url = classpathUrl( classpathPath );
          if ( url.isEmpty() ) {
-            LOG.debug( "[meta-model-strategy] classpath resource not found: {}", classpathPath );
+            LOG.debug( "[resolution] classpath resource not found path={}", classpathPath );
             continue;
          }
          final AspectModelFile candidate = AspectModelFileLoader.load( url.get() );

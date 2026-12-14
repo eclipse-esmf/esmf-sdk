@@ -140,10 +140,10 @@ public class TurtleTextDocumentService implements TextDocumentService {
       graphicalViewService.close();
       try {
          if ( !documentEventExecutor.awaitTermination( 5, TimeUnit.SECONDS ) ) {
-            LOG.warn( "Timed out waiting for document event worker to stop" );
+            LOG.warn( "[server] timed out waiting for document event worker to stop" );
          }
          if ( !asyncExecutor.awaitTermination( 5, TimeUnit.SECONDS ) ) {
-            LOG.warn( "Timed out waiting for language-server request workers to stop" );
+            LOG.warn( "[server] timed out waiting for request workers to stop" );
          }
       } catch ( final InterruptedException exception ) {
          Thread.currentThread().interrupt();
@@ -194,7 +194,7 @@ public class TurtleTextDocumentService implements TextDocumentService {
    public void didOpen( final DidOpenTextDocumentParams params ) {
       final String uri = params.getTextDocument().getUri();
       final String content = params.getTextDocument().getText();
-      LOG.info( "[didOpen] uri={}, contentLength={}", uri, content.length() );
+      LOG.debug( "[lsp] didOpen uri={} contentLength={}", uri, content.length() );
       final Document document = new Document( URI.create( uri ), content );
       documents.put( uri, document );
       validationCoordinator.beginPendingValidation( document );
@@ -221,11 +221,11 @@ public class TurtleTextDocumentService implements TextDocumentService {
       final String uri = params.getTextDocument().getUri();
       final Document document = documents.get( uri );
       if ( document == null ) {
-         LOG.warn( "[didChange] received change for unknown document: {}", uri );
+         LOG.warn( "[lsp] didChange unknown document uri={}", uri );
          return;
       }
       final List<TextDocumentContentChangeEvent> changes = List.copyOf( params.getContentChanges() );
-      LOG.debug( "[didChange] URI={}, changes={}", uri, changes.size() );
+      LOG.debug( "[lsp] didChange uri={} changes={}", uri, changes.size() );
       validationCoordinator.beginPendingValidation( document );
       submitDocumentEvent( () -> {
          try {
@@ -251,7 +251,7 @@ public class TurtleTextDocumentService implements TextDocumentService {
    @Override
    public void didClose( final DidCloseTextDocumentParams params ) {
       final String uri = params.getTextDocument().getUri();
-      LOG.info( "[didClose] uri={}", uri );
+      LOG.debug( "[lsp] didClose uri={}", uri );
       final Document document = documents.remove( uri );
       submitDocumentEvent( () -> {
          if ( document != null ) {
@@ -267,9 +267,9 @@ public class TurtleTextDocumentService implements TextDocumentService {
    public void didSave( final DidSaveTextDocumentParams params ) {
       final String uri = params.getTextDocument().getUri();
       final Document document = documents.get( uri );
-      LOG.info( "[didSave] URI={}", uri );
+      LOG.debug( "[lsp] didSave uri={}", uri );
       if ( document == null ) {
-         LOG.warn( "[didSave] received save for unknown document: {}", uri );
+         LOG.warn( "[lsp] didSave unknown document uri={}", uri );
          return;
       }
       validationCoordinator.beginPendingValidation( document );
@@ -307,7 +307,7 @@ public class TurtleTextDocumentService implements TextDocumentService {
    public CompletableFuture<SemanticTokens> semanticTokensFull( final SemanticTokensParams params ) {
       final String uri = params.getTextDocument().getUri();
       final Document document = documents.get( uri );
-      LOG.info( "[semanticTokensFull] URI={}", uri );
+      LOG.debug( "[lsp] semanticTokensFull uri={}", uri );
       if ( document == null ) {
          return CompletableFuture.completedFuture( new SemanticTokens( List.of() ) );
       }
@@ -334,7 +334,7 @@ public class TurtleTextDocumentService implements TextDocumentService {
    public CompletableFuture<List<Either<SymbolInformation, DocumentSymbol>>> documentSymbol( final DocumentSymbolParams params ) {
       final String uri = params.getTextDocument().getUri();
       final Document document = documents.get( uri );
-      LOG.debug( "[documentSymbol] URI={}", uri );
+      LOG.debug( "[lsp] documentSymbol uri={}", uri );
       if ( document == null ) {
          return CompletableFuture.completedFuture( List.of() );
       }

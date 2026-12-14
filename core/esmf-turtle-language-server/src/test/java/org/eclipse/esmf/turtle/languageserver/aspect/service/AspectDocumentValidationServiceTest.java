@@ -102,7 +102,8 @@ class AspectDocumentValidationServiceTest {
          assertThat( appender.list ).anySatisfy( event -> {
             assertThat( event.getLevel() ).isEqualTo( Level.WARN );
             assertThat( event.getFormattedMessage() ).contains(
-                  "aspect model processing failed: processing violation" );
+                  "[validation] aspect model processing failed message=processing violation" );
+            assertThat( event.getThrowableProxy() ).isNotNull();
          } );
       } finally {
          logger.detachAppender( appender );

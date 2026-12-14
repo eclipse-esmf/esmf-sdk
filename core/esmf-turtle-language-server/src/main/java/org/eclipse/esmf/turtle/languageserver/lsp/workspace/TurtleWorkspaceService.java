@@ -39,7 +39,7 @@ public class TurtleWorkspaceService implements WorkspaceService {
 
    @Override
    public void didChangeConfiguration( final DidChangeConfigurationParams params ) {
-      LOG.debug( "[didChangeConfiguration] received configuration change notification" );
+      LOG.debug( "[lsp] didChangeConfiguration" );
       resolutionStrategyService.applyConfigurationChange( params.getSettings() );
       externalIndexService.requestRefresh();
    }

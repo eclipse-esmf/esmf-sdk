@@ -241,9 +241,9 @@ public class TurtleLanguageServer implements LanguageServer, LanguageClientAware
          launcher.startListening().get();
       } catch ( final InterruptedException exception ) {
          Thread.currentThread().interrupt();
-         LOG.error( "Language server listener was interrupted", exception );
+         LOG.error( "[server] listener interrupted", exception );
       } catch ( final Exception exception ) {
-         LOG.error( "Language server terminated with an error", exception );
+         LOG.error( "[server] terminated with error", exception );
       }
    }
 
@@ -256,12 +256,12 @@ public class TurtleLanguageServer implements LanguageServer, LanguageClientAware
    public static void launchForSocket( final int port ) {
       try ( final AsynchronousServerSocketChannel serverSocket = AsynchronousServerSocketChannel.open() ) {
          serverSocket.bind( new InetSocketAddress( "localhost", port ) );
-         LOG.info( "Starting language server on port {}", port );
+         LOG.info( "[server] starting port={}", port );
 
          while ( serverRunning ) {
-            LOG.info( "Waiting for client connection on port {}", port );
+            LOG.info( "[server] waiting for client connection port={}", port );
             final AsynchronousSocketChannel socketChannel = serverSocket.accept().get();
-            LOG.info( "Client connected" );
+            LOG.info( "[server] client connected" );
 
             // Handle each connection in a separate thread so we can immediately accept new connections
             final Thread clientThread = new Thread( () -> handleClientConnection( socketChannel ) );
@@ -270,13 +270,13 @@ public class TurtleLanguageServer implements LanguageServer, LanguageClientAware
             clientThread.start();
          }
       } catch ( final IOException exception ) {
-         LOG.error( "Could not launch language server", exception );
+         LOG.error( "[server] failed to launch", exception );
       } catch ( final InterruptedException exception ) {
          Thread.currentThread().interrupt();
          serverRunning = false;
-         LOG.error( "Language server listener was interrupted", exception );
+         LOG.error( "[server] listener interrupted", exception );
       } catch ( final ExecutionException exception ) {
-         LOG.error( "Error accepting client connection", exception );
+         LOG.error( "[server] failed to accept client connection", exception );
       }
    }
 
@@ -295,12 +295,12 @@ public class TurtleLanguageServer implements LanguageServer, LanguageClientAware
                      outputStream, executorService, Function.identity() );
          languageServer.connect( launcher.getRemoteProxy() );
          launcher.startListening().get();
-         LOG.info( "Client disconnected" );
+         LOG.info( "[server] client disconnected" );
       } catch ( final InterruptedException exception ) {
          Thread.currentThread().interrupt();
-         LOG.error( "Client connection handler was interrupted", exception );
+         LOG.error( "[server] client connection handler interrupted", exception );
       } catch ( final Exception exception ) {
-         LOG.error( "Error handling client connection", exception );
+         LOG.error( "[server] failed to handle client connection", exception );
       } finally {
          languageServer.shutdown();
       }

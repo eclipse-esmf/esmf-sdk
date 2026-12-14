@@ -388,7 +388,7 @@ public class Rope implements CharSequence {
          final int bytesRead = stream.read( buffer, offset, buffer.length );
          return bytesRead == -1 ? 0 : bytesRead;
       } catch ( final Exception exception ) {
-         LOG.debug( "Exception while reading document content", exception );
+         LOG.debug( "[document] failed to read content", exception );
          return 0;
       }
    }

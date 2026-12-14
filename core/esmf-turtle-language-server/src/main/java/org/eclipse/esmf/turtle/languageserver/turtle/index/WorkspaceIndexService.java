@@ -147,7 +147,7 @@ public class WorkspaceIndexService implements AutoCloseable {
       try {
          walkModelFiles( directory, file -> refresh( DocumentUriResolver.normalize( file.toUri() ) ) );
       } catch ( final IOException exception ) {
-         LOG.debug( "[workspace-index] could not scan folder {}: {}", directory, exception.getMessage() );
+         LOG.debug( "[index] failed to scan folder folder={} reason={}", directory, exception.getMessage() );
       }
    }
 
@@ -179,7 +179,7 @@ public class WorkspaceIndexService implements AutoCloseable {
                }
             } );
          } catch ( final IOException exception ) {
-            LOG.warn( "[workspace-index] could not scan workspace folder {}: {}", folder, exception.getMessage() );
+            LOG.warn( "[index] failed to scan workspace folder folder={}", folder, exception );
          }
       }
       if ( Thread.currentThread().isInterrupted() ) {
@@ -190,7 +190,7 @@ public class WorkspaceIndexService implements AutoCloseable {
          index.retain( workspaceFiles );
       }
       cache.store( index.files() );
-      LOG.debug( "[workspace-index] indexed {} files", workspaceFiles.size() );
+      LOG.debug( "[index] workspace indexed files={}", workspaceFiles.size() );
       return workspaceFiles.size();
    }
 
@@ -249,7 +249,7 @@ public class WorkspaceIndexService implements AutoCloseable {
             }
          }
       } catch ( final IOException | RuntimeException exception ) {
-         LOG.debug( "[workspace-index] could not index {}: {}", file, exception.getMessage() );
+         LOG.debug( "[index] failed to index file file={} reason={}", file, exception.getMessage() );
          removeIfClosed( file.toUri() );
       }
    }

@@ -51,7 +51,7 @@ public class WorkDoneProgress {
          Thread.currentThread().interrupt();
          return Task.NONE;
       } catch ( final ExecutionException | TimeoutException | RuntimeException exception ) {
-         LOG.debug( "[progress] could not create progress: {}", exception.getMessage() );
+         LOG.debug( "[progress] failed to create reason={}", exception.getMessage() );
          return Task.NONE;
       }
       final WorkDoneProgressBegin begin = new WorkDoneProgressBegin();
@@ -89,7 +89,7 @@ public class WorkDoneProgress {
          try {
             client.notifyProgress( new ProgressParams( token, value ) );
          } catch ( final RuntimeException exception ) {
-            LOG.debug( "[progress] could not notify progress: {}", exception.getMessage() );
+            LOG.debug( "[progress] failed to notify reason={}", exception.getMessage() );
          }
       }
    }

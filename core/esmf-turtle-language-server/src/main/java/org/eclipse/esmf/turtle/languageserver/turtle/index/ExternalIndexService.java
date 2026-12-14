@@ -111,7 +111,7 @@ public class ExternalIndexService implements AutoCloseable {
             // Keep the previous entries of a temporarily unavailable source (e.g. offline)
             // instead of dropping them
             complete = false;
-            LOG.warn( "[external-index] could not load contents of {}: ", strategy, exception );
+            LOG.warn( "[index] failed to load external contents strategy={}", strategy, exception );
          }
       }
       if ( Thread.currentThread().isInterrupted() ) {
@@ -124,7 +124,7 @@ public class ExternalIndexService implements AutoCloseable {
          cache.store( index.files() );
          changedSinceStore = false;
       }
-      LOG.debug( "[external-index] indexed {} files", indexedFiles.size() );
+      LOG.debug( "[index] external indexed files={}", indexedFiles.size() );
       return indexedFiles.size();
    }
 
