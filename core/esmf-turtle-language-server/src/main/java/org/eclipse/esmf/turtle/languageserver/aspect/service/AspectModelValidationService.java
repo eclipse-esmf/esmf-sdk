@@ -51,7 +51,7 @@ public class AspectModelValidationService extends TurtleService implements Resol
       if ( !documentIsAspectModel( parsedDocument ) || isExemptFromValidation( parsedDocument ) ) {
          return ViolationReport.EMPTY;
       }
-      LOG.debug( "[load] loading aspect model from {}", parsedDocument.getUri() );
+      LOG.debug( "[validation] loading aspect model uri={}", parsedDocument.getUri() );
       final ViolationReport violationReport = validator.validateModel( () -> {
          final AspectModelLoader aspectModelLoader = parsedDocument.getUri().getScheme() == null
                ? new AspectModelLoader()
@@ -66,8 +66,8 @@ public class AspectModelValidationService extends TurtleService implements Resol
       violations.violations().stream()
             .filter( ProcessingViolation.class::isInstance )
             .map( ProcessingViolation.class::cast )
-            .forEach( violation -> LOG.warn( "[validation] aspect model processing failed: {}, {}",
-                  violation.message(), violation.cause() ) );
+            .forEach( violation -> LOG.warn( "[validation] aspect model processing failed message={}",
+                  violation.message(), violation.cause().orElse( null ) ) );
    }
 
    @Override

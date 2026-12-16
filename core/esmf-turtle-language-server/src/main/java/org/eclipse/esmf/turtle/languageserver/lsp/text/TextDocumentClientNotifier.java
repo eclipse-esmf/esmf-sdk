@@ -39,11 +39,11 @@ public class TextDocumentClientNotifier {
 
    public void publishDiagnostics( final Document document, final ViolationReport diagnostics ) {
       if ( client == null ) {
-         LOG.warn( "[publishDiagnostics] client is null, skipping for URI={}", document.uri() );
+         LOG.warn( "[lsp] publishDiagnostics skipped reason=client-not-connected uri={}", document.uri() );
          return;
       }
 
-      LOG.debug( "[publish diagnostics] publishing {} diagnostic(s) for URI={}", diagnostics.violations().size(), document.uri() );
+      LOG.debug( "[lsp] publishDiagnostics uri={} count={}", document.uri(), diagnostics.violations().size() );
       diagnosticMapper.apply( document, diagnostics ).forEach( ( uri, diags ) -> {
          client.publishDiagnostics( new PublishDiagnosticsParams( uri.toString(), diags ) );
       } );

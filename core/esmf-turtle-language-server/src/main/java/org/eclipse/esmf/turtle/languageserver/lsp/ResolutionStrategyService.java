@@ -50,7 +50,7 @@ public class ResolutionStrategyService {
       // Drop cached strategies for repositories that are no longer configured (or whose token/branch/etc.
       // changed, which yields a different config key), so we don't keep serving stale downloads.
       githubStrategyCache.keySet().retainAll( new HashSet<>( repositories ) );
-      LOG.debug( "[resolution-strategy-service] GitHub configuration updated: {} repositories configured", repositories.size() );
+      LOG.debug( "[resolution] updated GitHub repositories count={}", repositories.size() );
    }
 
    public ResolutionStrategy buildResolutionStrategyForDocument( final ParsedDocument parsedDocument ) {

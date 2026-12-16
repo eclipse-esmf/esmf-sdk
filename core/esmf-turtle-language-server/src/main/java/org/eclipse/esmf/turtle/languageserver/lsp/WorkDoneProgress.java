@@ -11,7 +11,7 @@
  * SPDX-License-Identifier: MPL-2.0
  */
 
-package org.eclipse.esmf.turtle.languageserver.turtle.index;
+package org.eclipse.esmf.turtle.languageserver.lsp;
 
 import java.util.UUID;
 import java.util.concurrent.ExecutionException;
@@ -28,13 +28,8 @@ import org.eclipse.lsp4j.services.LanguageClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-/**
- * Reports the progress of index updates to the client using server-initiated LSP work done
- * progress, which clients usually display non-intrusively (e.g. in the status bar). Does nothing
- * until {@link #enable(LanguageClient)} is called for a client that supports work done progress.
- */
-public class IndexProgress {
-   private static final Logger LOG = LoggerFactory.getLogger( IndexProgress.class );
+public class WorkDoneProgress {
+   private static final Logger LOG = LoggerFactory.getLogger( WorkDoneProgress.class );
    private static final long CREATE_TIMEOUT_SECONDS = 5;
 
    private volatile LanguageClient client;
@@ -48,7 +43,7 @@ public class IndexProgress {
       if ( currentClient == null ) {
          return Task.NONE;
       }
-      final Either<String, Integer> token = Either.forLeft( "esmf-index-" + UUID.randomUUID() );
+      final Either<String, Integer> token = Either.forLeft( "esmf-progress-" + UUID.randomUUID() );
       try {
          // The token must not be used before the client acknowledged its creation
          currentClient.createProgress( new WorkDoneProgressCreateParams( token ) ).get( CREATE_TIMEOUT_SECONDS, TimeUnit.SECONDS );
@@ -56,7 +51,7 @@ public class IndexProgress {
          Thread.currentThread().interrupt();
          return Task.NONE;
       } catch ( final ExecutionException | TimeoutException | RuntimeException exception ) {
-         LOG.debug( "[index-progress] could not create progress: {}", exception.getMessage() );
+         LOG.debug( "[progress] failed to create reason={}", exception.getMessage() );
          return Task.NONE;
       }
       final WorkDoneProgressBegin begin = new WorkDoneProgressBegin();
@@ -79,6 +74,9 @@ public class IndexProgress {
       }
 
       public void end( final String message ) {
+         if ( client == null ) {
+            return;
+         }
          final WorkDoneProgressEnd end = new WorkDoneProgressEnd();
          end.setMessage( message );
          notify( Either.forLeft( end ) );
@@ -91,7 +89,7 @@ public class IndexProgress {
          try {
             client.notifyProgress( new ProgressParams( token, value ) );
          } catch ( final RuntimeException exception ) {
-            LOG.debug( "[index-progress] could not notify progress: {}", exception.getMessage() );
+            LOG.debug( "[progress] failed to notify reason={}", exception.getMessage() );
          }
       }
    }

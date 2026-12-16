@@ -26,6 +26,7 @@ import org.eclipse.esmf.treesitterturtle.ParserTokenType;
 import org.eclipse.esmf.treesitterturtle.TurtleSyntaxTree;
 import org.eclipse.esmf.aspectmodel.resolver.github.ExternalModelFileCache;
 import org.eclipse.esmf.turtle.languageserver.lsp.Util;
+import org.eclipse.esmf.turtle.languageserver.lsp.text.Document;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.ParsedDocument;
 
 import org.eclipse.lsp4j.Location;
@@ -55,8 +56,12 @@ public abstract class TurtleService {
     * internal structures the user never wrote and must never be validated by any provider - regardless
     * of whether the provider is aspect-model-specific or a generic Turtle check.
     */
+   protected boolean isExemptFromValidation( final Document document ) {
+      return ExternalModelFileCache.isCachedModelUri( document.uri() );
+   }
+
    protected boolean isExemptFromValidation( final ParsedDocument parsedDocument ) {
-      return ExternalModelFileCache.isCachedModelUri( parsedDocument.sourceDocument().uri() );
+      return isExemptFromValidation( parsedDocument.sourceDocument() );
    }
 
    protected boolean documentIsAspectModel( final ParsedDocument parsedDocument ) {

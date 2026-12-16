@@ -233,7 +233,7 @@ public class TurtleTokenService {
 
       final Integer semanticTokenId = tokenTypeIds.get( semanticToken );
       if ( semanticTokenId == null ) {
-         LOG.error( "Trying to return unsupported token type for parser type {}", semanticToken );
+         LOG.error( "[tokens] unsupported semantic token type={}", semanticToken );
          return -1;
       }
       return semanticTokenId;

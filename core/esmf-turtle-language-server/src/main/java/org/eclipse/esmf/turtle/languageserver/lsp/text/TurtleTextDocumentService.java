@@ -21,8 +21,10 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Function;
 
 import org.eclipse.esmf.aspectmodel.ViolationReport;
 import org.eclipse.esmf.turtle.languageserver.turtle.index.ExternalIndexService;
@@ -36,6 +38,7 @@ import org.eclipse.esmf.turtle.languageserver.graphical.protocol.GraphicalViewRe
 import org.eclipse.esmf.turtle.languageserver.graphical.protocol.GraphicalViewResolveTargetParams;
 import org.eclipse.esmf.turtle.languageserver.graphical.protocol.GraphicalViewResolveTargetResult;
 import org.eclipse.esmf.turtle.languageserver.lsp.ResolutionStrategyService;
+import org.eclipse.esmf.turtle.languageserver.lsp.WorkDoneProgress;
 import org.eclipse.esmf.turtle.languageserver.lsp.diagnostic.DiagnosticMapper;
 import org.eclipse.esmf.turtle.languageserver.lsp.diagnostic.ResolutionStrategyAwareViolationProvider;
 import org.eclipse.esmf.turtle.languageserver.lsp.diagnostic.ViolationProvider;
@@ -89,6 +92,8 @@ public class TurtleTextDocumentService implements TextDocumentService {
    private final DocumentSymbolService documentSymbolService;
    private final GraphicalViewService graphicalViewService;
    private final Map<String, Document> documents = new ConcurrentHashMap<>();
+   private final ExecutorService documentEventExecutor = Executors.newSingleThreadExecutor(
+         Thread.ofPlatform().name( "semantic-models-document-events-", 0 ).factory() );
    private final ExecutorService asyncExecutor = Executors.newCachedThreadPool(
          r -> {
             final Thread t = new Thread( r, "semantic-models-async-worker" );
@@ -99,7 +104,8 @@ public class TurtleTextDocumentService implements TextDocumentService {
    private volatile boolean snippetSupport;
 
    public TurtleTextDocumentService( final ResolutionStrategyService resolutionStrategyService,
-         final WorkspaceIndexService workspaceIndexService, final ExternalIndexService externalIndexService ) {
+         final WorkspaceIndexService workspaceIndexService, final ExternalIndexService externalIndexService,
+         final WorkDoneProgress workDoneProgress ) {
       this.workspaceIndexService = workspaceIndexService;
       clientNotifier = new TextDocumentClientNotifier( new DiagnosticMapper() );
       turtleCompletionService = new TurtleCompletionService();
@@ -116,7 +122,8 @@ public class TurtleTextDocumentService implements TextDocumentService {
             aware.setResolutionStrategyService( resolutionStrategyService );
          }
       } );
-      validationCoordinator = new ValidationCoordinator( violationProviders, clientNotifier::publishDiagnostics, turtleParserService );
+      validationCoordinator = new ValidationCoordinator( violationProviders, clientNotifier::publishDiagnostics, turtleParserService,
+            workDoneProgress );
    }
 
    public void connect( final LanguageClient client ) {
@@ -127,12 +134,16 @@ public class TurtleTextDocumentService implements TextDocumentService {
       if ( !closed.compareAndSet( false, true ) ) {
          return;
       }
+      documentEventExecutor.shutdownNow();
+      asyncExecutor.shutdownNow();
       validationCoordinator.close();
       graphicalViewService.close();
-      asyncExecutor.shutdownNow();
       try {
+         if ( !documentEventExecutor.awaitTermination( 5, TimeUnit.SECONDS ) ) {
+            LOG.warn( "[server] timed out waiting for document event worker to stop" );
+         }
          if ( !asyncExecutor.awaitTermination( 5, TimeUnit.SECONDS ) ) {
-            LOG.warn( "Timed out waiting for language-server request workers to stop" );
+            LOG.warn( "[server] timed out waiting for request workers to stop" );
          }
       } catch ( final InterruptedException exception ) {
          Thread.currentThread().interrupt();
@@ -156,11 +167,23 @@ public class TurtleTextDocumentService implements TextDocumentService {
 
    public CompletableFuture<ViolationReport> validateDocument( final String uri ) {
       final Document document = documents.get( uri );
-      if ( document == null ) {
+      if ( document == null || closed.get() ) {
          return CompletableFuture.completedFuture( ViolationReport.EMPTY );
       }
-      final ParsedDocument parsedDocument = turtleParserService.apply( document );
-      return validationCoordinator.validateAsync( parsedDocument );
+      validationCoordinator.beginPendingValidation( document );
+      try {
+         return CompletableFuture.supplyAsync( () -> {
+            try {
+               final ParsedDocument parsedDocument = turtleParserService.apply( document );
+               return validationCoordinator.validateAsync( parsedDocument );
+            } finally {
+               validationCoordinator.finishPendingValidation( document );
+            }
+         }, documentEventExecutor ).thenCompose( Function.identity() );
+      } catch ( final RejectedExecutionException exception ) {
+         validationCoordinator.finishPendingValidation( document );
+         return CompletableFuture.completedFuture( ViolationReport.EMPTY );
+      }
    }
 
    public void initialize( final InitializeParams params ) {
@@ -171,13 +194,26 @@ public class TurtleTextDocumentService implements TextDocumentService {
    public void didOpen( final DidOpenTextDocumentParams params ) {
       final String uri = params.getTextDocument().getUri();
       final String content = params.getTextDocument().getText();
-      LOG.info( "[didOpen] uri={}, contentLength={}", uri, content.length() );
+      LOG.debug( "[lsp] didOpen uri={} contentLength={}", uri, content.length() );
       final Document document = new Document( URI.create( uri ), content );
       documents.put( uri, document );
-      turtleParserService.onOpen( document );
-      final ParsedDocument parsedDocument = turtleParserService.apply( document );
-      workspaceIndexService.update( parsedDocument );
-      validationCoordinator.onDocumentOpened( parsedDocument );
+      validationCoordinator.beginPendingValidation( document );
+      submitDocumentEvent( () -> {
+         try {
+            if ( closed.get() || documents.get( uri ) != document ) {
+               return;
+            }
+            turtleParserService.onOpen( document );
+            final ParsedDocument parsedDocument = turtleParserService.apply( document );
+            if ( closed.get() || documents.get( uri ) != document ) {
+               return;
+            }
+            workspaceIndexService.update( parsedDocument );
+            validationCoordinator.onDocumentOpened( parsedDocument );
+         } finally {
+            validationCoordinator.finishPendingValidation( document );
+         }
+      }, () -> validationCoordinator.finishPendingValidation( document ) );
    }
 
    @Override
@@ -185,52 +221,93 @@ public class TurtleTextDocumentService implements TextDocumentService {
       final String uri = params.getTextDocument().getUri();
       final Document document = documents.get( uri );
       if ( document == null ) {
-         LOG.warn( "[didChange] received change for unknown document: {}", uri );
+         LOG.warn( "[lsp] didChange unknown document uri={}", uri );
          return;
       }
-      for ( final TextDocumentContentChangeEvent change : params.getContentChanges() ) {
-         document.update( change.getRange(), change.getText() );
-         turtleParserService.onChange( document, change );
-      }
-      LOG.debug( "[didChange] URI={}, changes={}", uri, params.getContentChanges().size() );
-      final ParsedDocument parsedDocument = turtleParserService.apply( document );
-      workspaceIndexService.update( parsedDocument );
-      validationCoordinator.onDocumentChanged( parsedDocument );
+      final List<TextDocumentContentChangeEvent> changes = List.copyOf( params.getContentChanges() );
+      LOG.debug( "[lsp] didChange uri={} changes={}", uri, changes.size() );
+      validationCoordinator.beginPendingValidation( document );
+      submitDocumentEvent( () -> {
+         try {
+            if ( closed.get() || documents.get( uri ) != document ) {
+               return;
+            }
+            for ( final TextDocumentContentChangeEvent change : changes ) {
+               document.update( change.getRange(), change.getText() );
+               turtleParserService.onChange( document, change );
+            }
+            final ParsedDocument parsedDocument = turtleParserService.apply( document );
+            if ( closed.get() || documents.get( uri ) != document ) {
+               return;
+            }
+            workspaceIndexService.update( parsedDocument );
+            validationCoordinator.onDocumentChanged( parsedDocument );
+         } finally {
+            validationCoordinator.finishPendingValidation( document );
+         }
+      }, () -> validationCoordinator.finishPendingValidation( document ) );
    }
 
    @Override
    public void didClose( final DidCloseTextDocumentParams params ) {
       final String uri = params.getTextDocument().getUri();
-      LOG.info( "[didClose] uri={}", uri );
+      LOG.debug( "[lsp] didClose uri={}", uri );
       final Document document = documents.remove( uri );
-      if ( document != null ) {
-         validationCoordinator.onDocumentClosed( document );
-         turtleParserService.remove( document );
-         workspaceIndexService.didClose( document.uri() );
-      }
-      clientNotifier.publishEmptyDiagnostics( uri );
+      submitDocumentEvent( () -> {
+         if ( document != null ) {
+            validationCoordinator.onDocumentClosed( document );
+            turtleParserService.remove( document );
+            workspaceIndexService.didClose( document.uri() );
+         }
+         clientNotifier.publishEmptyDiagnostics( uri );
+      }, () -> {} );
    }
 
    @Override
    public void didSave( final DidSaveTextDocumentParams params ) {
       final String uri = params.getTextDocument().getUri();
       final Document document = documents.get( uri );
-      LOG.info( "[didSave] URI={}", uri );
+      LOG.debug( "[lsp] didSave uri={}", uri );
       if ( document == null ) {
-         LOG.warn( "[didSave] received save for unknown document: {}", uri );
+         LOG.warn( "[lsp] didSave unknown document uri={}", uri );
          return;
       }
-      document.rope().rebalance();
-      turtleParserService.onOpen( document );
-      final ParsedDocument parsedDocument = turtleParserService.apply( document );
-      validationCoordinator.onDocumentSaved( parsedDocument );
+      validationCoordinator.beginPendingValidation( document );
+      submitDocumentEvent( () -> {
+         try {
+            if ( closed.get() || documents.get( uri ) != document ) {
+               return;
+            }
+            document.rope().rebalance();
+            turtleParserService.onOpen( document );
+            final ParsedDocument parsedDocument = turtleParserService.apply( document );
+            if ( closed.get() || documents.get( uri ) != document ) {
+               return;
+            }
+            validationCoordinator.onDocumentSaved( parsedDocument );
+         } finally {
+            validationCoordinator.finishPendingValidation( document );
+         }
+      }, () -> validationCoordinator.finishPendingValidation( document ) );
+   }
+
+   private void submitDocumentEvent( final Runnable task, final Runnable onRejected ) {
+      if ( closed.get() ) {
+         onRejected.run();
+         return;
+      }
+      try {
+         documentEventExecutor.execute( task );
+      } catch ( final RejectedExecutionException exception ) {
+         onRejected.run();
+      }
    }
 
    @Override
    public CompletableFuture<SemanticTokens> semanticTokensFull( final SemanticTokensParams params ) {
       final String uri = params.getTextDocument().getUri();
       final Document document = documents.get( uri );
-      LOG.info( "[semanticTokensFull] URI={}", uri );
+      LOG.debug( "[lsp] semanticTokensFull uri={}", uri );
       if ( document == null ) {
          return CompletableFuture.completedFuture( new SemanticTokens( List.of() ) );
       }
@@ -257,7 +334,7 @@ public class TurtleTextDocumentService implements TextDocumentService {
    public CompletableFuture<List<Either<SymbolInformation, DocumentSymbol>>> documentSymbol( final DocumentSymbolParams params ) {
       final String uri = params.getTextDocument().getUri();
       final Document document = documents.get( uri );
-      LOG.debug( "[documentSymbol] URI={}", uri );
+      LOG.debug( "[lsp] documentSymbol uri={}", uri );
       if ( document == null ) {
          return CompletableFuture.completedFuture( List.of() );
       }

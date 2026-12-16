@@ -18,9 +18,12 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.eclipse.esmf.turtle.languageserver.aspect.TestUtil.emptyParsedDocument;
 import static org.eclipse.esmf.turtle.languageserver.aspect.TestUtil.parsedDocument;
 
+import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -31,6 +34,7 @@ import org.eclipse.esmf.aspectmodel.ViolationReport;
 import org.eclipse.esmf.aspectmodel.validation.ProcessingViolation;
 import org.eclipse.esmf.test.TestAspect;
 import org.eclipse.esmf.aspectmodel.resolver.github.ExternalModelFileCache;
+import org.eclipse.esmf.turtle.languageserver.lsp.WorkDoneProgress;
 import org.eclipse.esmf.turtle.languageserver.lsp.diagnostic.ViolationProvider;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.Document;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.ParsedDocument;
@@ -40,6 +44,10 @@ import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
+import org.eclipse.lsp4j.ProgressParams;
+import org.eclipse.lsp4j.WorkDoneProgressBegin;
+import org.eclipse.lsp4j.WorkDoneProgressEnd;
+import org.eclipse.lsp4j.services.LanguageClient;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
@@ -310,7 +318,7 @@ class ValidationCoordinatorTest {
          // Simulate rapid changes
          for ( int i = 0; i < 5; i++ ) {
             coordinator.onDocumentChanged( parsedDocument );
-            Thread.sleep( 500 );
+            Thread.sleep( 150 );
          }
 
          // Wait for delayed validation
@@ -600,5 +608,198 @@ class ValidationCoordinatorTest {
                .satisfies( violation -> assertThat( violation.message() ).isEqualTo( "delayed" ) );
          assertThat( providerInvocations.get() ).isEqualTo( 1 );
       }
+   }
+
+   @Test
+   void delayedValidationReportsProgressToClient() throws InterruptedException {
+      final List<Object> progressNotifications = new CopyOnWriteArrayList<>();
+      final WorkDoneProgress progress = enabledProgress( progressNotifications );
+      final CountDownLatch callbackCalled = new CountDownLatch( 1 );
+      final List<ViolationProvider> violationProviders = List.of(
+            new ViolationProvider() {
+               @Override
+               public ViolationReport validate( final ParsedDocument document ) {
+                  return ViolationReport.EMPTY;
+               }
+
+               @Override
+               public Type type() {
+                  return Type.DELAYED;
+               }
+            }
+      );
+
+      try ( final ValidationCoordinator coordinator = new ValidationCoordinator( violationProviders,
+            ( _, _ ) -> callbackCalled.countDown(), null, progress ) ) {
+         coordinator.onDocumentOpened( emptyParsedDocument() );
+
+         assertThat( callbackCalled.await( 5, TimeUnit.SECONDS ) ).isTrue();
+         assertThat( progressNotifications ).hasSize( 2 );
+         assertThat( progressNotifications.get( 0 ) ).isInstanceOfSatisfying( WorkDoneProgressBegin.class,
+               begin -> assertThat( begin.getTitle() ).startsWith( "Validating test.ttl in" ) );
+         assertThat( progressNotifications.get( 1 ) ).isInstanceOfSatisfying( WorkDoneProgressEnd.class,
+               end -> assertThat( end.getMessage() ).isEqualTo( "Model validation complete" ) );
+      }
+   }
+
+   @Test
+   void closingDocumentDuringDebounceEndsProgress() throws InterruptedException {
+      final List<Object> progressNotifications = new CopyOnWriteArrayList<>();
+      final CountDownLatch progressStarted = new CountDownLatch( 1 );
+      final LanguageClient client = (LanguageClient) Proxy.newProxyInstance( ValidationCoordinatorTest.class.getClassLoader(),
+            new Class<?>[] { LanguageClient.class }, ( proxy, method, args ) -> switch ( method.getName() ) {
+               case "createProgress" -> CompletableFuture.completedFuture( null );
+               case "notifyProgress" -> {
+                  final Object notification = ( (ProgressParams) args[0] ).getValue().getLeft();
+                  progressNotifications.add( notification );
+                  if ( notification instanceof WorkDoneProgressBegin ) {
+                     progressStarted.countDown();
+                  }
+                  yield null;
+               }
+               default -> null;
+            } );
+      final WorkDoneProgress progress = new WorkDoneProgress();
+      progress.enable( client );
+      final ParsedDocument document = emptyParsedDocument();
+
+      try ( final ValidationCoordinator coordinator = new ValidationCoordinator( List.of(), ( _, _ ) -> {}, null, progress ) ) {
+         coordinator.onDocumentChanged( document );
+         assertThat( progressStarted.await( 1, TimeUnit.SECONDS ) ).isTrue();
+         coordinator.onDocumentClosed( document.sourceDocument() );
+
+         assertThat( progressNotifications ).hasSize( 2 );
+         assertThat( progressNotifications.get( 0 ) ).isInstanceOf( WorkDoneProgressBegin.class );
+         assertThat( progressNotifications.get( 1 ) ).isInstanceOf( WorkDoneProgressEnd.class );
+      }
+   }
+
+   @Test
+   void exemptDocumentDoesNotReportProgressToClient() throws InterruptedException {
+      final List<Object> progressNotifications = new CopyOnWriteArrayList<>();
+      final WorkDoneProgress progress = enabledProgress( progressNotifications );
+      final Path cachedFile = ExternalModelFileCache.materialize( "ValidationCoordinatorTest-progress-exempt.ttl", "# internal model" );
+      final ParsedDocument cachedDocument = parsedDocument( cachedFile.toString(), "# internal model" );
+      final CountDownLatch callbackCalled = new CountDownLatch( 1 );
+
+      try ( final ValidationCoordinator coordinator = new ValidationCoordinator( List.of(),
+            ( _, _ ) -> callbackCalled.countDown(), null, progress ) ) {
+         coordinator.onDocumentOpened( cachedDocument );
+
+         assertThat( callbackCalled.await( 5, TimeUnit.SECONDS ) ).isTrue();
+         assertThat( progressNotifications ).isEmpty();
+      }
+   }
+
+   @Test
+   void beginPendingValidationStartsProgressImmediatelyWhilePreviousValidationBlocks() throws InterruptedException {
+      final List<Object> progressNotifications = new CopyOnWriteArrayList<>();
+      final CountDownLatch secondProgressStarted = new CountDownLatch( 1 );
+      final LanguageClient client = (LanguageClient) Proxy.newProxyInstance( ValidationCoordinatorTest.class.getClassLoader(),
+            new Class<?>[] { LanguageClient.class }, ( proxy, method, args ) -> switch ( method.getName() ) {
+               case "createProgress" -> CompletableFuture.completedFuture( null );
+               case "notifyProgress" -> {
+                  final Object notification = ( (ProgressParams) args[0] ).getValue().getLeft();
+                  progressNotifications.add( notification );
+                  if ( notification instanceof final WorkDoneProgressBegin begin && begin.getTitle().contains( "second.ttl" ) ) {
+                     secondProgressStarted.countDown();
+                  }
+                  yield null;
+               }
+               default -> null;
+            } );
+      final WorkDoneProgress progress = new WorkDoneProgress();
+      progress.enable( client );
+
+      final CountDownLatch firstStarted = new CountDownLatch( 1 );
+      final CountDownLatch releaseFirst = new CountDownLatch( 1 );
+      final CountDownLatch allCompleted = new CountDownLatch( 2 );
+      final List<ViolationProvider> providers = List.of( new ViolationProvider() {
+         @Override
+         public ViolationReport validate( final ParsedDocument document ) {
+            if ( document.getUri().toString().endsWith( "first.ttl" ) ) {
+               firstStarted.countDown();
+               try {
+                  releaseFirst.await( 5, TimeUnit.SECONDS );
+               } catch ( final InterruptedException exception ) {
+                  Thread.currentThread().interrupt();
+               }
+            }
+            return ViolationReport.EMPTY;
+         }
+
+         @Override
+         public Type type() {
+            return Type.DELAYED;
+         }
+      } );
+
+      final ParsedDocument firstDoc = parsedDocument( "/tmp/first.ttl", "" );
+      final ParsedDocument secondDoc = parsedDocument( "/tmp/second.ttl", "" );
+
+      try ( final ValidationCoordinator coordinator = new ValidationCoordinator( providers,
+            ( _, _ ) -> allCompleted.countDown(), null, progress ) ) {
+         coordinator.onDocumentOpened( firstDoc );
+         assertThat( firstStarted.await( 5, TimeUnit.SECONDS ) ).isTrue();
+
+         coordinator.beginPendingValidation( secondDoc.sourceDocument() );
+         assertThat( secondProgressStarted.await( 2, TimeUnit.SECONDS ) ).isTrue();
+
+         coordinator.onDocumentOpened( secondDoc );
+         coordinator.finishPendingValidation( secondDoc.sourceDocument() );
+
+         releaseFirst.countDown();
+         assertThat( allCompleted.await( 5, TimeUnit.SECONDS ) ).isTrue();
+         assertThat( progressNotifications.stream().filter( WorkDoneProgressBegin.class::isInstance ).count() ).isEqualTo( 2 );
+         assertThat( progressNotifications.stream().filter( WorkDoneProgressEnd.class::isInstance ).count() ).isEqualTo( 2 );
+      }
+   }
+
+   @Test
+   void finishPendingValidationEndsProgressWhenNoValidationWasSubmitted() throws InterruptedException {
+      final List<Object> progressNotifications = new CopyOnWriteArrayList<>();
+      final CountDownLatch progressStarted = new CountDownLatch( 1 );
+      final LanguageClient client = (LanguageClient) Proxy.newProxyInstance( ValidationCoordinatorTest.class.getClassLoader(),
+            new Class<?>[] { LanguageClient.class }, ( proxy, method, args ) -> switch ( method.getName() ) {
+               case "createProgress" -> CompletableFuture.completedFuture( null );
+               case "notifyProgress" -> {
+                  final Object notification = ( (ProgressParams) args[0] ).getValue().getLeft();
+                  progressNotifications.add( notification );
+                  if ( notification instanceof WorkDoneProgressBegin ) {
+                     progressStarted.countDown();
+                  }
+                  yield null;
+               }
+               default -> null;
+            } );
+      final WorkDoneProgress progress = new WorkDoneProgress();
+      progress.enable( client );
+      final ParsedDocument document = emptyParsedDocument();
+
+      try ( final ValidationCoordinator coordinator = new ValidationCoordinator( List.of(), ( _, _ ) -> {}, null, progress ) ) {
+         coordinator.beginPendingValidation( document.sourceDocument() );
+         assertThat( progressStarted.await( 2, TimeUnit.SECONDS ) ).isTrue();
+
+         coordinator.finishPendingValidation( document.sourceDocument() );
+
+         assertThat( progressNotifications ).hasSize( 2 );
+         assertThat( progressNotifications.get( 0 ) ).isInstanceOf( WorkDoneProgressBegin.class );
+         assertThat( progressNotifications.get( 1 ) ).isInstanceOf( WorkDoneProgressEnd.class );
+      }
+   }
+
+   private static WorkDoneProgress enabledProgress( final List<Object> notifications ) {
+      final LanguageClient client = (LanguageClient) Proxy.newProxyInstance( ValidationCoordinatorTest.class.getClassLoader(),
+            new Class<?>[] { LanguageClient.class }, ( proxy, method, args ) -> switch ( method.getName() ) {
+               case "createProgress" -> CompletableFuture.completedFuture( null );
+               case "notifyProgress" -> {
+                  notifications.add( ( (ProgressParams) args[0] ).getValue().getLeft() );
+                  yield null;
+               }
+               default -> null;
+            } );
+      final WorkDoneProgress progress = new WorkDoneProgress();
+      progress.enable( client );
+      return progress;
    }
 }

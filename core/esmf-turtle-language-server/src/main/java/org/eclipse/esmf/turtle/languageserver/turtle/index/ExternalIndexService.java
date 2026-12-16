@@ -25,6 +25,7 @@ import java.util.concurrent.TimeUnit;
 import org.eclipse.esmf.aspectmodel.AspectModelFile;
 import org.eclipse.esmf.aspectmodel.resolver.ResolutionStrategy;
 import org.eclipse.esmf.turtle.languageserver.lsp.ResolutionStrategyService;
+import org.eclipse.esmf.turtle.languageserver.lsp.WorkDoneProgress;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,7 +42,7 @@ public class ExternalIndexService implements AutoCloseable {
 
    private final ResolutionStrategyService resolutionStrategyService;
    private final ModelIndexCache cache;
-   private final IndexProgress progress;
+   private final WorkDoneProgress progress;
    private final ModelIndex index = new ModelIndex();
    private final ModelFileIndexer indexer = new ModelFileIndexer();
    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor( runnable -> {
@@ -52,12 +53,12 @@ public class ExternalIndexService implements AutoCloseable {
    // Accessed only by the scheduler thread
    private boolean changedSinceStore;
 
-   public ExternalIndexService( final ResolutionStrategyService resolutionStrategyService, final IndexProgress progress ) {
+   public ExternalIndexService( final ResolutionStrategyService resolutionStrategyService, final WorkDoneProgress progress ) {
       this( resolutionStrategyService, new ModelIndexCache( "external" ), progress );
    }
 
    ExternalIndexService( final ResolutionStrategyService resolutionStrategyService, final ModelIndexCache cache,
-         final IndexProgress progress ) {
+         final WorkDoneProgress progress ) {
       this.resolutionStrategyService = resolutionStrategyService;
       this.cache = cache;
       this.progress = progress;
@@ -86,7 +87,7 @@ public class ExternalIndexService implements AutoCloseable {
    }
 
    int refresh( final boolean rebuild ) {
-      final IndexProgress.Task task = progress.begin( "Indexing external Model sources" );
+      final WorkDoneProgress.Task task = progress.begin( "Indexing external Model sources" );
       int indexedCount = 0;
       try {
          if ( rebuild ) {
@@ -110,7 +111,7 @@ public class ExternalIndexService implements AutoCloseable {
             // Keep the previous entries of a temporarily unavailable source (e.g. offline)
             // instead of dropping them
             complete = false;
-            LOG.warn( "[external-index] could not load contents of {}: ", strategy, exception );
+            LOG.warn( "[index] failed to load external contents strategy={}", strategy, exception );
          }
       }
       if ( Thread.currentThread().isInterrupted() ) {
@@ -123,7 +124,7 @@ public class ExternalIndexService implements AutoCloseable {
          cache.store( index.files() );
          changedSinceStore = false;
       }
-      LOG.debug( "[external-index] indexed {} files", indexedFiles.size() );
+      LOG.debug( "[index] external indexed files={}", indexedFiles.size() );
       return indexedFiles.size();
    }
 

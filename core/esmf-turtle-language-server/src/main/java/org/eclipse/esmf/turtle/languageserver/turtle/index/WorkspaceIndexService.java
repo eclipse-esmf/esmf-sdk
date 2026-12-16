@@ -35,6 +35,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import org.eclipse.esmf.aspectmodel.resolver.github.DocumentUriResolver;
+import org.eclipse.esmf.turtle.languageserver.lsp.WorkDoneProgress;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.ParsedDocument;
 
 import com.google.common.collect.Streams;
@@ -61,15 +62,16 @@ public class WorkspaceIndexService implements AutoCloseable {
       return thread;
    } );
    private final Function<String, ModelIndexCache> caches;
-   private final IndexProgress progress;
+   private final WorkDoneProgress progress;
    private volatile List<Path> workspaceFolders = List.of();
    private volatile ModelIndexCache cache;
 
-   public WorkspaceIndexService( final IndexProgress progress ) {
+   public WorkspaceIndexService( final WorkDoneProgress progress ) {
       this( ModelIndexCache::new, progress, new ModelFileIndexer() );
    }
 
-   WorkspaceIndexService( final Function<String, ModelIndexCache> caches, final IndexProgress progress, final ModelFileIndexer indexer ) {
+   WorkspaceIndexService( final Function<String, ModelIndexCache> caches, final WorkDoneProgress progress,
+         final ModelFileIndexer indexer ) {
       this.caches = caches;
       this.progress = progress;
       this.indexer = indexer;
@@ -146,12 +148,12 @@ public class WorkspaceIndexService implements AutoCloseable {
       try {
          walkModelFiles( directory, file -> refresh( DocumentUriResolver.normalize( file.toUri() ) ) );
       } catch ( final IOException exception ) {
-         LOG.debug( "[workspace-index] could not scan folder {}: {}", directory, exception.getMessage() );
+         LOG.debug( "[index] failed to scan folder folder={} reason={}", directory, exception.getMessage() );
       }
    }
 
    private int scan( final boolean rebuild ) {
-      final IndexProgress.Task task = progress.begin( "Indexing workspace Models" );
+      final WorkDoneProgress.Task task = progress.begin( "Indexing workspace Models" );
       int indexedCount = 0;
       try {
          if ( rebuild ) {
@@ -178,7 +180,7 @@ public class WorkspaceIndexService implements AutoCloseable {
                }
             } );
          } catch ( final IOException exception ) {
-            LOG.warn( "[workspace-index] could not scan workspace folder {}: {}", folder, exception.getMessage() );
+            LOG.warn( "[index] failed to scan workspace folder folder={}", folder, exception );
          }
       }
       if ( Thread.currentThread().isInterrupted() ) {
@@ -189,7 +191,7 @@ public class WorkspaceIndexService implements AutoCloseable {
          index.retain( workspaceFiles );
       }
       cache.store( index.files() );
-      LOG.debug( "[workspace-index] indexed {} files", workspaceFiles.size() );
+      LOG.debug( "[index] workspace indexed files={}", workspaceFiles.size() );
       return workspaceFiles.size();
    }
 
@@ -248,7 +250,7 @@ public class WorkspaceIndexService implements AutoCloseable {
             }
          }
       } catch ( final IOException | RuntimeException exception ) {
-         LOG.debug( "[workspace-index] could not index {}: {}", file, exception.getMessage() );
+         LOG.debug( "[index] failed to index file file={} reason={}", file, exception.getMessage() );
          removeIfClosed( file.toUri() );
       }
    }

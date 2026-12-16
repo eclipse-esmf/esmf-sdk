@@ -24,12 +24,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import org.eclipse.esmf.turtle.languageserver.aspect.TestUtil;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.IndexProgress;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.ModelFileIndex;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.ModelFileIndexer;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.ModelIndex;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.ModelIndexCache;
-import org.eclipse.esmf.turtle.languageserver.turtle.index.WorkspaceIndexService;
+import org.eclipse.esmf.turtle.languageserver.lsp.WorkDoneProgress;
 
 import org.eclipse.lsp4j.FileChangeType;
 import org.eclipse.lsp4j.FileEvent;
@@ -84,7 +79,7 @@ class WorkspaceIndexServiceTest {
       };
       final String edited = CONTENT.replace( "Element", "Unsaved" );
       try ( final WorkspaceIndexService service = new WorkspaceIndexService( name -> new ModelIndexCache( tempDir.resolve( name ) ),
-            new IndexProgress(), indexer ) ) {
+            new WorkDoneProgress(), indexer ) ) {
          service.initialize( List.of( tempDir ) );
          try {
             diskRead.get( 10, TimeUnit.SECONDS );
@@ -183,7 +178,7 @@ class WorkspaceIndexServiceTest {
    }
 
    private WorkspaceIndexService service() {
-      return new WorkspaceIndexService( name -> new ModelIndexCache( tempDir.resolve( name ) ), new IndexProgress(),
+      return new WorkspaceIndexService( name -> new ModelIndexCache( tempDir.resolve( name ) ), new WorkDoneProgress(),
             new ModelFileIndexer() );
    }
 }

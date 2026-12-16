@@ -71,13 +71,13 @@ public class ModelIndexCache {
          final JsonNode content = MAPPER.readTree( cacheFile.toFile() );
          final int version = content.path( VERSION_FIELD ).asInt( -1 );
          if ( version != FORMAT_VERSION || !content.path( FILES_FIELD ).isArray() ) {
-            LOG.info( "[model-index-cache] ignoring index cache {} with format version {} (expected {})", cacheFile, version,
+            LOG.info( "[index] ignored cache due to version mismatch file={} version={} expected={}", cacheFile, version,
                   FORMAT_VERSION );
             return List.of();
          }
          return MAPPER.convertValue( content.path( FILES_FIELD ), FILE_INDEXES );
       } catch ( final JacksonException | IllegalArgumentException exception ) {
-         LOG.warn( "[model-index-cache] ignoring unreadable index cache {}: {}", cacheFile, exception.getMessage() );
+         LOG.warn( "[index] ignored unreadable cache file={}", cacheFile, exception );
          return List.of();
       }
    }
@@ -86,7 +86,7 @@ public class ModelIndexCache {
       try {
          Files.deleteIfExists( cacheFile );
       } catch ( final IOException exception ) {
-         LOG.warn( "[model-index-cache] could not delete index cache {}: {}", cacheFile, exception.getMessage() );
+         LOG.warn( "[index] failed to delete cache file={}", cacheFile, exception );
       }
    }
 
@@ -97,7 +97,7 @@ public class ModelIndexCache {
          MAPPER.writeValue( temporaryFile.toFile(), new CacheContent( FORMAT_VERSION, List.copyOf( fileIndexes ) ) );
          Files.move( temporaryFile, cacheFile, StandardCopyOption.REPLACE_EXISTING );
       } catch ( final IOException | JacksonException exception ) {
-         LOG.warn( "[model-index-cache] could not write index cache {}: {}", cacheFile, exception.getMessage() );
+         LOG.warn( "[index] failed to write cache file={}", cacheFile, exception );
       }
    }
 }
