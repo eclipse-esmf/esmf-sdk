@@ -15,11 +15,16 @@ package org.eclipse.esmf.aspectmodel.generator.sql.databricks;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.net.URI;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import org.eclipse.esmf.aspectmodel.loader.AspectModelLoader;
+import org.eclipse.esmf.metamodel.Aspect;
 import org.eclipse.esmf.test.TestAspect;
 
 import org.junit.jupiter.api.Test;
@@ -417,6 +422,34 @@ class DatabricksDenormalizedSqlGeneratorTest extends DatabricksTestBase {
          COMMENT 'This is a test description'
          TBLPROPERTIES ('x-samm-aspect-model-urn'='urn:samm:org.eclipse.esmf.test:1.0.0#AspectWithPropertyWithPayloadName');
          """ );
+   }
+
+   @Test
+   void testSharedNestedEntityIsExpandedForEverySibling() {
+      final List<String> properties = IntStream.rangeClosed( 1, 20 ).mapToObj( index -> "q" + index ).toList();
+      final String propertyReferences = properties.stream().map( name -> ":" + name ).collect( Collectors.joining( " " ) );
+      final String propertyDefinitions = properties.stream()
+            .map( name -> ":" + name + " a samm:Property ; samm:characteristic :QuantityCharacteristic ." )
+            .collect( Collectors.joining( "\n" ) );
+      final String model = """
+         @prefix : <urn:samm:org.eclipse.esmf.test:1.0.0#> .
+         @prefix samm: <urn:samm:org.eclipse.esmf.samm:meta-model:2.2.0#> .
+         @prefix samm-c: <urn:samm:org.eclipse.esmf.samm:characteristic:2.2.0#> .
+
+         :RepeatedQuantity a samm:Aspect ; samm:properties ( %s ) ; samm:operations () ; samm:events () .
+         %s
+         :QuantityCharacteristic a samm-c:SingleEntity ; samm:dataType :Quantity .
+         :Quantity a samm:Entity ; samm:properties ( :hasUnit ) .
+         :hasUnit a samm:Property ; samm:characteristic :UnitCharacteristic .
+         :UnitCharacteristic a samm-c:SingleEntity ; samm:dataType :Unit .
+         :Unit a samm:Entity ; samm:properties ( :unitOfMeasure ) .
+         :unitOfMeasure a samm:Property ; samm:characteristic samm-c:Text .
+         """.formatted( propertyReferences, propertyDefinitions );
+      final Aspect aspect = new AspectModelLoader().load( model, URI.create( "file:///RepeatedQuantity.ttl" ) ).aspect();
+      final String sql = applyGenerator( aspect, DatabricksSqlGenerationConfigBuilder.builder().build() );
+      assertThat( sql ).contains( properties.stream()
+            .map( name -> name + "__has_unit__unit_of_measure STRING" )
+            .toArray( String[]::new ) );
    }
 
    @Test
