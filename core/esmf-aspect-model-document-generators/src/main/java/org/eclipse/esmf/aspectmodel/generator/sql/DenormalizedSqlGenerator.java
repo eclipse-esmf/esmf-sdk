@@ -91,11 +91,14 @@ public class DenormalizedSqlGenerator<
 
    @Override
    public Stream<C> visitProperty( final Property property, final Context context ) {
-      context.recursionDepth().put( property, context.recursionDepth().getOrDefault( property, 0 ) + 1 );
       return property.getCharacteristic().stream().flatMap( characteristic -> {
+         // Copy the recursion counts so visits on sibling paths don't count as recursion
+         final Map<Property, Integer> recursionDepth = new HashMap<>( context.recursionDepth() );
+         recursionDepth.merge( property, 1, Integer::sum );
          final Context newContext = context.copy()
                .prefix( ( context.prefix().isEmpty() ? "" : context.prefix() + LEVEL_DELIMITER ) + columnName( property ) )
                .currentProperty( property )
+               .recursionDepth( recursionDepth )
                .build();
          return characteristic.accept( this, newContext );
       } );
