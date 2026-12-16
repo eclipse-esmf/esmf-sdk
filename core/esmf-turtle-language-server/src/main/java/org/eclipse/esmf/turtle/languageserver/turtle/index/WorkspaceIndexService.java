@@ -70,7 +70,8 @@ public class WorkspaceIndexService implements AutoCloseable {
       this( ModelIndexCache::new, progress, new ModelFileIndexer() );
    }
 
-   WorkspaceIndexService( final Function<String, ModelIndexCache> caches, final WorkDoneProgress progress, final ModelFileIndexer indexer ) {
+   WorkspaceIndexService( final Function<String, ModelIndexCache> caches, final WorkDoneProgress progress,
+         final ModelFileIndexer indexer ) {
       this.caches = caches;
       this.progress = progress;
       this.indexer = indexer;

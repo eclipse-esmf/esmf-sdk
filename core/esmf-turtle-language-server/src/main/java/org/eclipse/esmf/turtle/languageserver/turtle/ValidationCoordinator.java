@@ -316,7 +316,7 @@ public class ValidationCoordinator extends TurtleService implements AutoCloseabl
       }
       if ( parserService != null ) {
          return parserService.withExistingParsedDocument( parsedDocument.sourceDocument(),
-                     document -> validateForCurrentDocument( document, type ) )
+               document -> validateForCurrentDocument( document, type ) )
                .orElse( ViolationReport.EMPTY );
       }
       synchronized ( fallbackParserLock ) {
