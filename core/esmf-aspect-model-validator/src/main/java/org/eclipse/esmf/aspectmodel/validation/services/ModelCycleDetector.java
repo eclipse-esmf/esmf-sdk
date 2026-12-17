@@ -43,6 +43,7 @@ import org.eclipse.esmf.aspectmodel.ViolationReport;
 import org.eclipse.esmf.aspectmodel.validation.CycleViolation;
 import org.eclipse.esmf.aspectmodel.validation.RdfBasedValidator;
 import org.eclipse.esmf.metamodel.vocabulary.SAMM;
+import org.eclipse.esmf.metamodel.vocabulary.SAMMC;
 import org.eclipse.esmf.metamodel.vocabulary.SammNs;
 
 /**
@@ -56,12 +57,13 @@ import org.eclipse.esmf.metamodel.vocabulary.SammNs;
  */
 public class ModelCycleDetector implements RdfBasedValidator {
    final Set<Resource> discovered = new LinkedHashSet<>();
-   final Set<Resource> discoveredOptionals = new HashSet<>();
+   final Set<Resource> discoveredCycleBreakers = new HashSet<>();
    final Set<Resource> finished = new HashSet<>();
 
    private Query query;
 
    private final SAMM samm = SammNs.SAMM;
+   private final SAMMC sammc = SammNs.SAMMC;
    private Model model;
 
    final List<Violation> cycleDetectionReport = new ArrayList<>();
@@ -69,7 +71,7 @@ public class ModelCycleDetector implements RdfBasedValidator {
    @Override
    public ViolationReport validateModel( final Model rawModel ) {
       discovered.clear();
-      discoveredOptionals.clear();
+      discoveredCycleBreakers.clear();
       finished.clear();
       cycleDetectionReport.clear();
 
@@ -99,24 +101,29 @@ public class ModelCycleDetector implements RdfBasedValidator {
          return;
       }
       final boolean isOptional = isOptionalProperty( currentProperty );
-      if ( isOptional ) {
-         discoveredOptionals.add( resolvedProperty );
+      // a collection may be empty, so it also breaks a cycle
+      final boolean isCycleBreaker = isOptional || isCollectionProperty( resolvedProperty );
+      if ( isCycleBreaker ) {
+         discoveredCycleBreakers.add( resolvedProperty );
       }
 
       if ( discovered.contains( resolvedProperty ) ) {
-         // found a back edge -> cycle detected; report it as such only if not broken by an optional property
-         if ( !optionalPropertyAtOrBelowBackEdge( resolvedProperty ) ) {
+         // found a back edge -> cycle detected; report it as such only if not broken by a cycle breaker
+         if ( !cycleBreakerAtOrBelowBackEdge( resolvedProperty ) ) {
             cycleHandler.accept( resolvedProperty, discovered );
          }
       } else {
          discovered.add( resolvedProperty );
 
-         final List<NextHopProperty> nextHopProperties = getDirectlyReachableProperties( model,
-               isOptional ? resolvedProperty : currentProperty );
+         // a reference node may carry its own characteristic (e.g. samm:extends with an override); otherwise
+         // the characteristic lives on the resolved property
+         final Resource propertyWithCharacteristic = currentProperty.hasProperty( samm.characteristic() )
+               ? currentProperty
+               : resolvedProperty;
+         final List<NextHopProperty> nextHopProperties = getDirectlyReachableProperties( model, propertyWithCharacteristic );
 
          // samm-c:Either makes the task somewhat more complicated - we need to know the status of both
-         // branches (left/right)
-         // to be able to decide whether there really is a cycle or not
+         // branches (left/right) to be able to decide whether there really is a cycle or not
          if ( reachedViaEither( nextHopProperties ) ) {
             final EitherCycleDetector leftBranch = new EitherCycleDetector( resolvedProperty, this::reportCycle );
             final EitherCycleDetector rightBranch = new EitherCycleDetector( resolvedProperty, this::reportCycle );
@@ -138,8 +145,8 @@ public class ModelCycleDetector implements RdfBasedValidator {
          finished.add( resolvedProperty );
       }
 
-      if ( isOptional ) {
-         discoveredOptionals.remove( resolvedProperty );
+      if ( isCycleBreaker ) {
+         discoveredCycleBreakers.remove( resolvedProperty );
       }
    }
 
@@ -147,8 +154,8 @@ public class ModelCycleDetector implements RdfBasedValidator {
       return nextHopProperties.stream().anyMatch( property -> property.eitherStatus > 0 );
    }
 
-   private boolean optionalPropertyAtOrBelowBackEdge( final Resource backEdge ) {
-      if ( discoveredOptionals.contains( backEdge ) ) {
+   private boolean cycleBreakerAtOrBelowBackEdge( final Resource backEdge ) {
+      if ( discoveredCycleBreakers.contains( backEdge ) ) {
          return true;
       }
       final Iterator<Resource> path = discovered.iterator();
@@ -159,9 +166,9 @@ public class ModelCycleDetector implements RdfBasedValidator {
             break;
          }
       }
-      // look for an optional property at or below the back edge property
+      // look for a cycle breaker at or below the back edge property
       while ( path.hasNext() ) {
-         if ( discoveredOptionals.contains( path.next() ) ) {
+         if ( discoveredCycleBreakers.contains( path.next() ) ) {
             return true;
          }
       }
@@ -182,6 +189,22 @@ public class ModelCycleDetector implements RdfBasedValidator {
    private boolean isOptionalProperty( final Resource propertyNode ) {
       final Statement optional = propertyNode.getProperty( samm.optional() );
       return ( optional != null ) && optional.getBoolean();
+   }
+
+   // a collection may be empty, so any samm-c:Collection type reached directly or via
+   // samm-c:baseCharacteristic* breaks a cycle
+   private boolean isCollectionProperty( final Resource propertyNode ) {
+      final Set<Resource> visited = new HashSet<>();
+      Statement characteristic = propertyNode.getProperty( samm.characteristic() );
+      while ( ( characteristic != null ) && characteristic.getObject().isResource()
+            && visited.add( characteristic.getResource() ) ) {
+         final Resource characteristicNode = characteristic.getResource();
+         if ( sammc.allCollections().anyMatch( collection -> characteristicNode.hasProperty( RDF.type, collection ) ) ) {
+            return true;
+         }
+         characteristic = characteristicNode.getProperty( sammc.baseCharacteristic() );
+      }
+      return false;
    }
 
    private void reportCycle( final Resource backEdgeProperty, final Set<Resource> currentPath ) {

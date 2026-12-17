@@ -329,20 +329,22 @@ class AspectModelValidatorTest {
    void testCycleDetection() {
       final Supplier<AspectModel> versionedModel = () -> TestResources.load( InvalidTestAspect.MODEL_WITH_CYCLES );
       final List<Violation> report = validator.validateModel( versionedModel ).violations();
-      assertThat( report ).hasSize( 7 );
+      assertThat( report ).hasSize( 9 );
       assertThat( report )
             .map( CycleViolation.class::cast )
             .map( violation -> violation.path().stream()
                   .map( p -> p.getModel().shortForm( p.getURI() ) )
                   .collect( Collectors.joining( " -> " ) ) )
-            .containsExactly(
+            .containsExactlyInAnyOrder(
                   ":a -> :b -> :a",
                   ":e -> :f -> :g -> :e",
                   ":h -> :h",
                   ":h -> :i -> :h",
-                  ":l -> :l",
-                  ":n -> samm-e:value -> :n",
-                  ":p -> :q -> :r -> :q" );
+                  ":p -> :q -> :r -> :q",
+                  ":directControlProperty1 -> :directControlProperty2 -> :directControlProperty1",
+                  ":eitherBothProperty -> :eitherBothProperty",
+                  ":eitherBothProperty -> :eitherBothProperty",
+                  ":nonOptionalProperty1 -> :nonOptionalProperty2 -> :nonOptionalProperty1" );
    }
 
    @Test

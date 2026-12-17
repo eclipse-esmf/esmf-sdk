@@ -16,7 +16,7 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 :ModelWithCycles a samm:Aspect ;
-   samm:properties ( :a :e :h :l :n [ samm:property :p ; samm:optional true ; ] ) .
+   samm:properties ( :a :e :h [ samm:property :p ; samm:optional true ; ] :directControlProperty1 :eitherBothProperty :eitherOneProperty :nonOptionalProperty1 ) .
 
 #####################################
 # direct cycle between two properties
@@ -100,44 +100,6 @@
 :IEntity a samm:Entity;
     samm:properties ( :h ) .
 
-#############################################
-# cycle via samm-c:baseCharacteristic
-#############################################
-:l a samm:Property;
-   samm:characteristic :lCharacteristic .
-
-:lCharacteristic a samm-c:Trait;
-   samm-c:baseCharacteristic :MEntityList ;
-   samm-c:constraint [
-      a samm-c:LengthConstraint ;
-      samm-c:maxValue "10"^^xsd:nonNegativeInteger ;
-   ] .
-
-:MEntityList a samm-c:List ;
-   samm:dataType :MEntity .
-
-:MEntity a samm:Entity;
-    samm:properties ( :l ) .
-
-####################################################
-# cycle via samm-e:TimeSeriesEntity and samm:extends
-####################################################
-:n a samm:Property ;
-   samm:characteristic :NTimeSeries .
-
-:NTimeSeries a samm-c:TimeSeries ;
-   samm:dataType :NTimeSeriesEntity .
-
-:NTimeSeriesEntity a samm:Entity ;
-   samm:extends samm-e:TimeSeriesEntity ;
-   samm:properties ( [ samm:extends samm-e:value ; samm:characteristic :oCharacteristic ] ) .
-
-:oCharacteristic a samm:Characteristic;
-   samm:dataType :OEntity.
-
-:OEntity a samm:Entity;
-    samm:properties ( :n ) .
-
 ######################################################
 # optional property *before* a cycle does not break it
 ######################################################
@@ -167,3 +129,86 @@
 
 :REntity a samm:Entity;
     samm:properties ( :q ) .
+
+#########################################################
+# control: direct property cycle without any breaker
+#########################################################
+:directControlProperty1 a samm:Property ;
+   samm:characteristic :directControlChar1 .
+
+:directControlChar1 a samm:Characteristic ;
+   samm:dataType :DirectControlEntity1 .
+
+:DirectControlEntity1 a samm:Entity ;
+   samm:properties ( :directControlProperty2 ) .
+
+:directControlProperty2 a samm:Property ;
+   samm:characteristic :directControlChar2 .
+
+:directControlChar2 a samm:Characteristic ;
+   samm:dataType :DirectControlEntity2 .
+
+:DirectControlEntity2 a samm:Entity ;
+   samm:properties ( :directControlProperty1 ) .
+
+#########################################################
+# samm-c:Either with reference nodes on both branches
+#########################################################
+:eitherBothProperty a samm:Property ;
+   samm:characteristic :eitherBothChar .
+
+:eitherBothChar a samm-c:Either ;
+   samm-c:left :eitherBothLeftChar ;
+   samm-c:right :eitherBothRightChar .
+
+:eitherBothLeftChar a samm:Characteristic ;
+   samm:dataType :EitherBothEntity1 .
+
+:eitherBothRightChar a samm:Characteristic ;
+   samm:dataType :EitherBothEntity2 .
+
+:EitherBothEntity1 a samm:Entity ;
+   samm:properties ( [ samm:property :eitherBothProperty ; samm:payloadName "eitherBothProperty1" ] ) .
+
+:EitherBothEntity2 a samm:Entity ;
+   samm:properties ( [ samm:property :eitherBothProperty ; samm:payloadName "eitherBothProperty2" ] ) .
+
+#########################################################
+# samm-c:Either with a reference node on one branch only
+#########################################################
+:eitherOneProperty a samm:Property ;
+   samm:characteristic :eitherOneChar .
+
+:eitherOneChar a samm-c:Either ;
+   samm-c:left :eitherOneLeftChar ;
+   samm-c:right :eitherOneRightChar .
+
+:eitherOneLeftChar a samm:Characteristic ;
+   samm:dataType :EitherOneEntity1 .
+
+:eitherOneRightChar a samm:Characteristic ;
+   samm:dataType xsd:string .
+
+:EitherOneEntity1 a samm:Entity ;
+   samm:properties ( [ samm:property :eitherOneProperty ; samm:payloadName "eitherOneProperty1" ] ) .
+
+#########################################################
+# cycle through a non-optional property reference node
+#########################################################
+:nonOptionalProperty1 a samm:Property ;
+   samm:characteristic :nonOptionalChar1 .
+
+:nonOptionalChar1 a samm:Characteristic ;
+   samm:dataType :NonOptionalEntity1 .
+
+:NonOptionalEntity1 a samm:Entity ;
+   samm:properties ( [ samm:property :nonOptionalProperty2 ; samm:payloadName "nonOptionalProperty2" ] ) .
+
+:nonOptionalProperty2 a samm:Property ;
+   samm:characteristic :nonOptionalChar2 .
+
+:nonOptionalChar2 a samm:Characteristic ;
+   samm:dataType :NonOptionalEntity2 .
+
+:NonOptionalEntity2 a samm:Entity ;
+   samm:properties ( :nonOptionalProperty1 ) .

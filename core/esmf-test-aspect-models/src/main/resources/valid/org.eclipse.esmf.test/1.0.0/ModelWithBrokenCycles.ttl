@@ -12,10 +12,11 @@
 @prefix : <urn:samm:org.eclipse.esmf.test:1.0.0#> .
 @prefix samm: <urn:samm:org.eclipse.esmf.samm:meta-model:2.2.0#> .
 @prefix samm-c: <urn:samm:org.eclipse.esmf.samm:characteristic:2.2.0#> .
+@prefix samm-e: <urn:samm:org.eclipse.esmf.samm:entity:2.2.0#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
 :ModelWithBrokenCycles a samm:Aspect ;
-   samm:properties ( :a :e :h ) .
+   samm:properties ( :a :e :h :l :n :lTrait ) .
 
 #############################################################
 # direct cycle between two properties broken by samm:optional
@@ -97,6 +98,56 @@
 
 :iCharacteristic a samm:Characteristic;
    samm:dataType xsd:string.
+
+#############################################
+# cycle broken by samm-c:List
+#############################################
+:l a samm:Property;
+   samm:characteristic :lCharacteristic.
+
+:lCharacteristic a samm-c:List;
+   samm:dataType :LEntity.
+
+:LEntity a samm:Entity;
+    samm:properties ( :l ) .
+
+####################################################
+# cycle via samm-e:TimeSeriesEntity and samm:extends, broken by samm-c:TimeSeries
+####################################################
+:n a samm:Property ;
+   samm:characteristic :NTimeSeries .
+
+:NTimeSeries a samm-c:TimeSeries ;
+   samm:dataType :NTimeSeriesEntity .
+
+:NTimeSeriesEntity a samm:Entity ;
+   samm:extends samm-e:TimeSeriesEntity ;
+   samm:properties ( [ samm:extends samm-e:value ; samm:characteristic :oCharacteristic ] ) .
+
+:oCharacteristic a samm:Characteristic;
+   samm:dataType :OEntity.
+
+:OEntity a samm:Entity;
+    samm:properties ( :n ) .
+
+#############################################
+# cycle via samm-c:baseCharacteristic broken by samm-c:List
+#############################################
+:lTrait a samm:Property;
+   samm:characteristic :lTraitCharacteristic .
+
+:lTraitCharacteristic a samm-c:Trait;
+   samm-c:baseCharacteristic :lTraitList ;
+   samm-c:constraint [
+      a samm-c:LengthConstraint ;
+      samm-c:maxValue "10"^^xsd:nonNegativeInteger ;
+   ] .
+
+:lTraitList a samm-c:List ;
+   samm:dataType :LTraitEntity .
+
+:LTraitEntity a samm:Entity;
+    samm:properties ( :lTrait ) .
 
 #############################################################
 # a cycle, but the properties are not referenced by an Aspect
