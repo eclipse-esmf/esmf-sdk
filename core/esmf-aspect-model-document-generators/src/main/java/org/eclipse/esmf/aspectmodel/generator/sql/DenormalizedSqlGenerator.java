@@ -34,6 +34,7 @@ import org.eclipse.esmf.metamodel.characteristic.Trait;
 import org.eclipse.esmf.metamodel.characteristic.impl.DefaultList;
 
 import com.google.common.collect.ImmutableList;
+import com.google.common.collect.ImmutableSet;
 import io.soabase.recordbuilder.core.RecordBuilder;
 
 /**
@@ -157,7 +158,7 @@ public class DenormalizedSqlGenerator<
                   .getDescription( config.commentLanguage() ) )
             : Optional.empty();
       return type instanceof final ComplexType complexType
-            ? processComplexType( complexType, context, context.prefix(), collection.is( DefaultList.class ) )
+            ? processComplexType( complexType, context, context.prefix(), collection.is( DefaultList.class ), ImmutableSet.of() )
             : Stream.of( sqlDialect.columnDefinition( context.prefix(), sqlDialect.sqlArrayType( sqlDialect.sqlType( type.getUrn() ) ),
                   property.isOptional() || context.forceOptional(), comment ) );
    }
@@ -170,7 +171,16 @@ public class DenormalizedSqlGenerator<
    }
 
    private Stream<C> processComplexType( final ComplexType entity, final Context context, final String parentPrefix,
-         final boolean isDefaultList ) {
+         final boolean isDefaultList, final ImmutableSet<ComplexType> ancestors ) {
+      // Complex types can refer back to themselves through collections (e.g. a list of entities with a
+      // property pointing to the list).
+      // Stop when an entity is reached again on the current path. Visits in other branches are
+      // unaffected.
+      if ( ancestors.contains( entity ) ) {
+         return Stream.empty();
+      }
+      final ImmutableSet<ComplexType> ancestorsIncludingEntity =
+            ImmutableSet.<ComplexType>builder().addAll( ancestors ).add( entity ).build();
       return entity.getAllProperties().stream().flatMap( property -> {
          if ( property.getDataType().isEmpty() || property.isNotInPayload() ) {
             return Stream.empty();
@@ -201,7 +211,8 @@ public class DenormalizedSqlGenerator<
                   : Optional.empty();
             regularColumns = Stream.of( sqlDialect.columnDefinition( columnPrefix, columnType, property.isOptional(), comment ) );
          } else {
-            regularColumns = processComplexType( type.as( ComplexType.class ), context, columnPrefix, type.is( DefaultList.class ) );
+            regularColumns = processComplexType( type.as( ComplexType.class ), context, columnPrefix, type.is( DefaultList.class ),
+                  ancestorsIncludingEntity );
          }
          return Stream.concat( idColumn, regularColumns );
       } );

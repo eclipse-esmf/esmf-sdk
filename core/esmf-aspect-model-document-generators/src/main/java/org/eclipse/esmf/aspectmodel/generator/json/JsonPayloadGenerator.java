@@ -123,23 +123,36 @@ public class JsonPayloadGenerator<S extends StructureElement>
     * @param visitedProperties the Properties that were visited during the traversal
     * @param ignoreExampleValue whether the exampleValue for the next level of Properties should be
     *        ignored
+    * @param propertiesOnPath the Properties on the path from the root to the current position
     */
    public record Context(
          List<Constraint> constraints,
          Set<Property> visitedProperties,
          Map<Entity, JsonNode> visitedEntities,
-         boolean ignoreExampleValue
+         boolean ignoreExampleValue,
+         Set<Property> propertiesOnPath
    ) {
       private Context() {
-         this( List.of(), new HashSet<>(), new HashMap<>(), false );
+         this( List.of(), new HashSet<>(), new HashMap<>(), false, Set.of() );
+      }
+
+      public Context( final List<Constraint> constraints, final Set<Property> visitedProperties,
+            final Map<Entity, JsonNode> visitedEntities, final boolean ignoreExampleValue ) {
+         this( constraints, visitedProperties, visitedEntities, ignoreExampleValue, Set.of() );
       }
 
       public Context withConstraints( final List<Constraint> constraints ) {
-         return new Context( constraints, visitedProperties(), visitedEntities(), ignoreExampleValue() );
+         return new Context( constraints, visitedProperties(), visitedEntities(), ignoreExampleValue(), propertiesOnPath() );
       }
 
       public Context doIgnoreExampleValue( final boolean ignore ) {
-         return new Context( constraints(), visitedProperties(), visitedEntities(), ignore );
+         return new Context( constraints(), visitedProperties(), visitedEntities(), ignore, propertiesOnPath() );
+      }
+
+      public Context withPropertyOnPath( final Property property ) {
+         final Set<Property> extended = new HashSet<>( propertiesOnPath() );
+         extended.add( property );
+         return new Context( constraints(), visitedProperties(), visitedEntities(), ignoreExampleValue(), extended );
       }
    }
 
@@ -210,27 +223,36 @@ public class JsonPayloadGenerator<S extends StructureElement>
       if ( property.isOptional() && context.visitedProperties().contains( property ) ) {
          return null;
       }
+      // A non-optional collection Property that re-enters itself closes a cycle broken by the collection.
+      // An empty collection is the only finite payload for it.
+      if ( context.propertiesOnPath().contains( property ) && isCollection( property ) ) {
+         return JsonNodeFactory.instance.arrayNode();
+      }
       context.visitedProperties().add( property );
+      final Context propertyContext = context.withPropertyOnPath( property );
 
       if ( context.ignoreExampleValue() ) {
          return property.getCharacteristic()
-               .map( c -> c.accept( this, context.doIgnoreExampleValue( config.ignoreExampleValue() ) ) )
+               .map( c -> c.accept( this, propertyContext.doIgnoreExampleValue( config.ignoreExampleValue() ) ) )
                .orElse( null );
       } else {
          return property.getExampleValue()
                .map( value -> {
-                  final JsonNode exampleValueNode = value.accept( this, context );
-                  final boolean isCollection = property.getEffectiveCharacteristic()
-                        .map( c -> c.is( Collection.class ) )
-                        .orElse( false );
-                  return isCollection
+                  final JsonNode exampleValueNode = value.accept( this, propertyContext );
+                  return isCollection( property )
                         ? (JsonNode) JsonNodeFactory.instance.arrayNode().add( exampleValueNode )
                         : exampleValueNode;
                } )
                .orElseGet( () -> property.getCharacteristic()
-                     .map( c -> c.accept( this, context ) )
+                     .map( c -> c.accept( this, propertyContext ) )
                      .orElse( null ) );
       }
+   }
+
+   private static boolean isCollection( final Property property ) {
+      return property.getEffectiveCharacteristic()
+            .map( c -> c.is( Collection.class ) )
+            .orElse( false );
    }
 
    @Override
