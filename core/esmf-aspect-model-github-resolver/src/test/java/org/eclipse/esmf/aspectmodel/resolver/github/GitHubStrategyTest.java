@@ -37,6 +37,7 @@ import org.eclipse.esmf.aspectmodel.resolver.ResolutionStrategy;
 import org.eclipse.esmf.aspectmodel.shacl.violation.SparqlConstraintViolation;
 import org.eclipse.esmf.aspectmodel.urn.AspectModelUrn;
 import org.eclipse.esmf.aspectmodel.validation.services.AspectModelValidator;
+import org.eclipse.esmf.aspectmodel.validation.services.BestPracticeValidator.BestPracticeViolation;
 import org.eclipse.esmf.metamodel.AspectModel;
 
 import org.junit.jupiter.api.AfterEach;
@@ -149,6 +150,7 @@ public class GitHubStrategyTest {
 
       final AspectModelValidator validator = new AspectModelValidator();
       final List<Violation> violations = validator.validateModel( batteryPass ).violations();
-      assertThat( violations ).hasOnlyElementsOfType( SparqlConstraintViolation.class );
+      assertThat( violations ).filteredOn( violation -> !( violation instanceof BestPracticeViolation ) )
+            .hasOnlyElementsOfType( SparqlConstraintViolation.class );
    }
 }

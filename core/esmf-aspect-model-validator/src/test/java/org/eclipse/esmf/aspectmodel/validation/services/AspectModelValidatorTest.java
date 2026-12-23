@@ -40,6 +40,7 @@ import org.eclipse.esmf.aspectmodel.validation.CycleViolation;
 import org.eclipse.esmf.aspectmodel.validation.InvalidSyntaxViolation;
 import org.eclipse.esmf.aspectmodel.validation.MetaModelVersionViolation;
 import org.eclipse.esmf.aspectmodel.validation.ProcessingViolation;
+import org.eclipse.esmf.aspectmodel.validation.services.BestPracticeValidator.BestPracticeViolation;
 import org.eclipse.esmf.metamodel.AspectModel;
 import org.eclipse.esmf.metamodel.vocabulary.SammNs;
 import org.eclipse.esmf.test.InvalidTestAspect;
@@ -56,12 +57,38 @@ import io.vavr.control.Either;
 class AspectModelValidatorTest {
    AspectModelValidator validator = new AspectModelValidator();
 
+   // These findings are tested in BestPracticeValidatorTest
+   private static List<Violation> withoutBestPracticeFindings( final ViolationReport report ) {
+      return report.violations().stream()
+            .filter( violation -> !( violation instanceof BestPracticeViolation ) )
+            .toList();
+   }
+
+   @Test
+   void testInfoFindingsDoNotPreventLoading() {
+      final ViolationReport report = validator.validateModel( TestResources.load( TestAspect.ASPECT_WITH_ENTITY ) );
+      assertThat( report.violations() ).isNotEmpty()
+            .allSatisfy( violation -> assertThat( violation.severity() ).isEqualTo( Violation.Severity.INFO ) );
+      assertThat( TestResources.loadWithValidation( TestAspect.ASPECT_WITH_ENTITY, validator ).isRight() ).isTrue();
+   }
+
+   @Test
+   void testNamingConventionErrorsPreventLoading() {
+      final Either<ViolationReport, AspectModel> result = TestResources.loadWithValidation(
+            TestAspect.ASPECT_WITH_MULTIPLE_ENTITIES_SAME_EXTEND, validator );
+      assertThat( result.isLeft() ).isTrue();
+      assertThat( result.getLeft().violations() ).anySatisfy( violation -> {
+         assertThat( violation.code().code() ).isEqualTo( "ERR_NAMING_CONVENTION" );
+         assertThat( violation.severity() ).isEqualTo( Violation.Severity.ERROR );
+      } );
+   }
+
    @ParameterizedTest
    @EnumSource( value = TestAspect.class )
    void testValidateTestAspectModel( final TestAspect testAspect ) {
       final AspectModel aspectModel = TestResources.load( testAspect );
       final ViolationReport report = validator.validateModel( aspectModel );
-      final List<Violation> violations = report.violations();
+      final List<Violation> violations = withoutBestPracticeFindings( report );
       assertThat( violations ).isEmpty();
    }
 
@@ -70,7 +97,7 @@ class AspectModelValidatorTest {
    void testValidateProperty( final TestProperty testProperty ) {
       final AspectModel aspectModel = TestResources.load( testProperty );
       final ViolationReport report = validator.validateModel( aspectModel );
-      final List<Violation> violations = report.violations();
+      final List<Violation> violations = withoutBestPracticeFindings( report );
       assertThat( violations ).isEmpty();
    }
 
@@ -78,7 +105,7 @@ class AspectModelValidatorTest {
    void testValidateBlankStructuredValueWithInvalidElementsProperty() {
       final AspectModel aspectModel = TestResources.load( InvalidTestAspect.ASPECT_WITH_INVALID_BLANK_STRUCTURED_VALUE );
       final ViolationReport report = new AspectModelValidator().validateModel( aspectModel );
-      final List<Violation> violations = report.violations();
+      final List<Violation> violations = withoutBestPracticeFindings( report );
       assertThat( violations ).hasExactlyElementsOfTypes( MinCountViolation.class );
    }
 
@@ -89,7 +116,7 @@ class AspectModelValidatorTest {
       assertThat( result.isLeft() )
             .describedAs( "Validation result should be a list of violations" )
             .isTrue();
-      final List<Violation> violations = result.getLeft().violations();
+      final List<Violation> violations = withoutBestPracticeFindings( result.getLeft() );
       assertThat( violations ).isNotEmpty();
       violations.forEach( violation -> {
          // Make sure the violation does not indicate that the test model can't be loaded
@@ -105,7 +132,7 @@ class AspectModelValidatorTest {
                final ViolationReport violations = validator.validateModel( aspectModel );
                return violations.isEmpty() ? Either.right( aspectModel ) : Either.left( violations );
             } );
-      final List<Violation> violations = result.getLeft().violations();
+      final List<Violation> violations = withoutBestPracticeFindings( result.getLeft() );
       assertThat( violations ).isNotEmpty();
       violations.forEach( violation -> {
          // Make sure the violation does not indicate that the test model can't be loaded
@@ -209,7 +236,7 @@ class AspectModelValidatorTest {
       assertThat( result.isLeft() )
             .describedAs( "Validation result should be a list of violations" )
             .isTrue();
-      final List<Violation> violations = result.getLeft().violations();
+      final List<Violation> violations = withoutBestPracticeFindings( result.getLeft() );
 
       assertThat( violations )
             .hasSize( 1 )
@@ -321,14 +348,14 @@ class AspectModelValidatorTest {
       merged.add( model2.mergedModel() );
       merged.add( MetaModelFile.metaModelDefinitions() );
 
-      final List<Violation> violations = validator.validateModel( merged ).violations();
+      final List<Violation> violations = withoutBestPracticeFindings( validator.validateModel( merged ) );
       assertThat( violations ).isEmpty();
    }
 
    @Test
    void testCycleDetection() {
       final Supplier<AspectModel> versionedModel = () -> TestResources.load( InvalidTestAspect.MODEL_WITH_CYCLES );
-      final List<Violation> report = validator.validateModel( versionedModel ).violations();
+      final List<Violation> report = withoutBestPracticeFindings( validator.validateModel( versionedModel ) );
       assertThat( report ).hasSize( 7 );
       assertThat( report )
             .map( CycleViolation.class::cast )
@@ -348,7 +375,7 @@ class AspectModelValidatorTest {
    @Test
    void testCycleDetectionWithCycleBreakers() {
       final AspectModel aspectModel = TestResources.load( TestAspect.MODEL_WITH_BROKEN_CYCLES );
-      final List<Violation> report = validator.validateModel( aspectModel ).violations();
+      final List<Violation> report = withoutBestPracticeFindings( validator.validateModel( aspectModel ) );
       assertThat( report ).isEmpty();
    }
 
@@ -378,7 +405,7 @@ class AspectModelValidatorTest {
       final Either<ViolationReport, AspectModel> result = TestResources.loadWithValidation(
             InvalidTestAspect.ASPECT_WITH_INVALID_REGEX_CONSTRAINT, validator );
       assertThat( result.isLeft() ).isTrue();
-      final List<Violation> violations = result.getLeft().violations();
+      final List<Violation> violations = withoutBestPracticeFindings( result.getLeft() );
       assertThat( violations ).hasSize( 1 );
       assertThat( violations.getFirst().message() ).contains(
             "Regular expression on :TestRegularExpressionConstraint is invalid" );
@@ -391,7 +418,7 @@ class AspectModelValidatorTest {
       final Either<ViolationReport, AspectModel> result = TestResources.loadWithValidation(
             InvalidTestAspect.FIXED_POINT_CONSTRAINT_WITH_INVALID_DATATYPE_OLD_META_MODEL_VERSION, validator );
       assertThat( result.isLeft() ).isTrue();
-      final List<Violation> violations = result.getLeft().violations();
+      final List<Violation> violations = withoutBestPracticeFindings( result.getLeft() );
       assertThat( violations )
             .singleElement()
             .isInstanceOfSatisfying( SparqlConstraintViolation.class, violation -> {
@@ -407,7 +434,7 @@ class AspectModelValidatorTest {
       final Either<ViolationReport, AspectModel> result = TestResources.loadWithValidation(
             InvalidTestAspect.ASPECT_WITH_INVALID_ANONYMOUS_REGEX_CONSTRAINT, validator );
       assertThat( result.isLeft() ).isTrue();
-      final List<Violation> violations = result.getLeft().violations();
+      final List<Violation> violations = withoutBestPracticeFindings( result.getLeft() );
       assertThat( violations ).hasSize( 1 );
       assertThat( violations.getFirst().message() ).contains(
             "Regular expression on anonymous element is invalid" );

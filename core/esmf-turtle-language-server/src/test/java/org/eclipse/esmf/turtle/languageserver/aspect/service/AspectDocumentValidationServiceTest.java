@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import org.eclipse.esmf.aspectmodel.Violation;
 import org.eclipse.esmf.aspectmodel.ViolationReport;
 import org.eclipse.esmf.aspectmodel.resolver.ModelResolutionViolation;
 import org.eclipse.esmf.aspectmodel.shacl.violation.MinCountViolation;
@@ -29,6 +30,7 @@ import org.eclipse.esmf.aspectmodel.validation.InvalidLexicalValueViolation;
 import org.eclipse.esmf.aspectmodel.validation.ProcessingViolation;
 import org.eclipse.esmf.aspectmodel.validation.RegularExpressionConstraintViolation;
 import org.eclipse.esmf.aspectmodel.validation.services.AspectModelValidator;
+import org.eclipse.esmf.aspectmodel.validation.services.BestPracticeValidator.BestPracticeViolation;
 import org.eclipse.esmf.metamodel.AspectModel;
 import org.eclipse.esmf.test.InvalidTestAspect;
 import org.eclipse.esmf.test.TestAspect;
@@ -43,6 +45,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent;
 import ch.qos.logback.core.read.ListAppender;
 import io.vavr.control.Either;
 import org.eclipse.lsp4j.Diagnostic;
+import org.eclipse.lsp4j.DiagnosticSeverity;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 
@@ -203,12 +206,13 @@ class AspectDocumentValidationServiceTest {
          """ );
 
       final ViolationReport report = service.validate( document );
-      assertThat( report.violations() ).singleElement()
+      assertThat( report.violations() ).filteredOn( violation -> violation.severity() == Violation.Severity.ERROR ).singleElement()
             .isInstanceOfSatisfying( MinCountViolation.class,
                   violation -> assertThat( violation.message() ).contains( "unit" ) );
 
       final Map<URI, List<Diagnostic>> diagnostics = new DiagnosticMapper().apply( document.sourceDocument(), report );
-      assertThat( diagnostics.get( document.getUri() ) ).singleElement().satisfies( diagnostic -> {
+      assertThat( diagnostics.get( document.getUri() ) )
+            .filteredOn( diagnostic -> diagnostic.getSeverity() == DiagnosticSeverity.Error ).singleElement().satisfies( diagnostic -> {
          assertThat( diagnostic.getRange().getStart().getLine() ).isEqualTo( 5 );
          assertThat( diagnostic.getRange().getStart().getCharacter() ).isZero();
       } );
@@ -232,7 +236,7 @@ class AspectDocumentValidationServiceTest {
 
       final ViolationReport report = service.validate( document );
 
-      assertThat( report.violations() ).hasSize( 2 );
+      assertThat( report.violations() ).hasSize( 3 );
       assertThat( report.violations() )
             .anySatisfy( violation -> assertThat( violation ).isInstanceOfSatisfying( MinCountViolation.class, minCountViolation -> {
                assertThat( minCountViolation.code().code() ).isEqualTo( MinCountViolation.ERROR_CODE );
@@ -242,6 +246,11 @@ class AspectDocumentValidationServiceTest {
             violation -> assertThat( violation ).isInstanceOfSatisfying( RegularExpressionConstraintViolation.class, regexViolation -> {
                assertThat( regexViolation.code().code() ).isEqualTo( RegularExpressionConstraintViolation.ERROR_CODE );
                assertThat( regexViolation.message() ).contains( "Regular expression" );
+            } ) );
+      assertThat( report.violations() ).anySatisfy(
+            violation -> assertThat( violation ).isInstanceOfSatisfying( BestPracticeViolation.class, bestPracticeViolation -> {
+               assertThat( bestPracticeViolation.severity() ).isEqualTo( Violation.Severity.INFO );
+               assertThat( bestPracticeViolation.message() ).contains( "'InvalidMeasurement'" );
             } ) );
    }
 }
