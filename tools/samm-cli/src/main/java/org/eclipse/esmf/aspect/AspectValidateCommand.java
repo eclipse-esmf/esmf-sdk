@@ -14,8 +14,14 @@
 package org.eclipse.esmf.aspect;
 
 import org.eclipse.esmf.AbstractCommand;
+import org.eclipse.esmf.JansiRdfSyntaxHighlighter;
 import org.eclipse.esmf.LoggingMixin;
 import org.eclipse.esmf.ResolverConfigurationMixin;
+import org.eclipse.esmf.aspectmodel.ViolationReport;
+import org.eclipse.esmf.aspectmodel.validation.services.AspectModelValidator;
+import org.eclipse.esmf.aspectmodel.validation.services.DetailedViolationFormatter;
+import org.eclipse.esmf.aspectmodel.validation.services.ViolationFormatter;
+import org.eclipse.esmf.metamodel.AspectModel;
 
 import picocli.CommandLine;
 
@@ -52,9 +58,16 @@ public class AspectValidateCommand extends AbstractCommand {
       for ( final String input : parentCommand.getInputs() ) {
          System.out.printf( "Validating %s - ", input );
          // loadAspectModel already loads + validates aspect model
-         // prints violations + exit(1) on violation failure
-         getInputHandler( input, true ).loadAspectModel();
+         // prints violations + exit(1) if there are errors
+         final AspectModel aspectModel = getInputHandler( input, true ).loadAspectModel();
          System.out.printf( "✔%n" );
+         final ViolationReport report = new AspectModelValidator().validateModel( aspectModel );
+         if ( !report.isEmpty() ) {
+            final ViolationFormatter formatter = details
+                  ? new DetailedViolationFormatter()
+                  : new ViolationFormatter( new JansiRdfSyntaxHighlighter() );
+            System.out.println( formatter.apply( report ) );
+         }
       }
    }
 }

@@ -166,7 +166,7 @@ public class AspectModelLoader implements ModelSource, ResolutionStrategySupport
       private <T> Either<ViolationReport, AspectModel> callInternalLoader( final Function<T, AspectModel> loader, final T argument ) {
          mergedModelValidator = model -> {
             final ViolationReport result = validator.validateModel( model );
-            if ( !result.isEmpty() ) {
+            if ( result.violations().stream().anyMatch( violation -> violation.severity() == Violation.Severity.ERROR ) ) {
                throw validator.cancelValidation( result );
             }
          };
@@ -188,7 +188,7 @@ public class AspectModelLoader implements ModelSource, ResolutionStrategySupport
             final U argument2 ) {
          mergedModelValidator = identifiedModel -> {
             final ViolationReport result = validator.validateModel( identifiedModel );
-            if ( !result.isEmpty() ) {
+            if ( result.violations().stream().anyMatch( violation -> violation.severity() == Violation.Severity.ERROR ) ) {
                throw validator.cancelValidation( result );
             }
          };
