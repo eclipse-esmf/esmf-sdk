@@ -138,7 +138,8 @@ public class DetailedViolationFormatter extends ViolationFormatter implements Sh
          for ( final ModelResolutionViolation violation : entry.getValue() ) {
             builder.append( "  - checked-location: " ).append( violation.location() ).append( "\n" );
             builder.append( "    - reason: " ).append( violation.message() ).append( "\n" );
-         }      }
+         }
+      }
 
       return builder.toString();
    }

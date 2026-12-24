@@ -87,7 +87,8 @@ public class BestPracticeValidator implements RdfBasedValidator {
                .filter( RDFNode::isURIResource )
                .map( RDFNode::asResource )
                .toList();
-         // Source locations are attached to the individual occurrences of a node, so prefer the one in the element's definition
+         // Source locations are attached to the individual occurrences of a node, so prefer the one in the
+         // element's definition
          final Resource element = typeStatements.stream().map( Statement::getSubject ).findFirst().orElse( subject );
          final String name = localName( element );
 
@@ -170,7 +171,8 @@ public class BestPracticeValidator implements RdfBasedValidator {
 
    /** Returns the name of an element without its namespace, or an empty string if it has none. */
    private static String localName( final Resource element ) {
-      // Not using Resource#getLocalName(), because it drops leading characters that are not valid in XML names, e.g. digits
+      // Not using Resource#getLocalName(), because it drops leading characters that are not valid in XML
+      // names, e.g. digits
       final String uri = element.getURI();
       final int separatorIndex = uri.lastIndexOf( '#' );
       return separatorIndex < 0 ? "" : uri.substring( separatorIndex + 1 );
@@ -186,7 +188,8 @@ public class BestPracticeValidator implements RdfBasedValidator {
    }
 
    /**
-    * Suggests a camel-cased name for all-uppercase acronyms in a name, e.g. "URLValue" becomes "UrlValue".
+    * Suggests a camel-cased name for all-uppercase acronyms in a name, e.g. "URLValue" becomes
+    * "UrlValue".
     * Returns empty if the name does not need changes.
     */
    static Optional<String> acronymCasingSuggestion( final String name ) {
@@ -232,13 +235,13 @@ public class BestPracticeValidator implements RdfBasedValidator {
     * @param code the violation code
     * @param message the message
     * @param severity the severity
-    * @param highlight the element name or description the violation refers to, used to determine the source location
+    * @param highlight the element name or description the violation refers to, used to determine the
+    *        source location
     */
    public record BestPracticeViolation(
          Violation.Code code,
          String message,
          Violation.Severity severity,
          RDFNode highlight
-   ) implements TokenBasedElementFocussedViolation {
-   }
+   ) implements TokenBasedElementFocussedViolation {}
 }

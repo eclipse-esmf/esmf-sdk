@@ -213,9 +213,9 @@ class AspectDocumentValidationServiceTest {
       final Map<URI, List<Diagnostic>> diagnostics = new DiagnosticMapper().apply( document.sourceDocument(), report );
       assertThat( diagnostics.get( document.getUri() ) )
             .filteredOn( diagnostic -> diagnostic.getSeverity() == DiagnosticSeverity.Error ).singleElement().satisfies( diagnostic -> {
-         assertThat( diagnostic.getRange().getStart().getLine() ).isEqualTo( 5 );
-         assertThat( diagnostic.getRange().getStart().getCharacter() ).isZero();
-      } );
+               assertThat( diagnostic.getRange().getStart().getLine() ).isEqualTo( 5 );
+               assertThat( diagnostic.getRange().getStart().getCharacter() ).isZero();
+            } );
    }
 
    @Test
