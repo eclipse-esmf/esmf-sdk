@@ -116,6 +116,10 @@ public class ViolationFormatter implements Function<ViolationReport, String> {
             ? textFormatter.formatHyperlink( violation.code().code(), violation.code().href().get() )
             : violation.code().code();
       final String enhancedMessage = String.format( "[%s] %s", code, violation.message() );
+      if ( violation.severity() != Violation.Severity.ERROR ) {
+         return "%s at line %d column %d: %s".formatted( violation.severity(), violation.location().fromLine() + 1,
+               violation.location().fromColumn() + 1, enhancedMessage );
+      }
       return formatter.constructDetailedMessage( violation.highlight(), enhancedMessage, violation.highlight().getModel() );
    }
 
@@ -196,7 +200,9 @@ public class ViolationFormatter implements Function<ViolationReport, String> {
          return noViolationsFound();
       }
       final StringBuilder builder = new StringBuilder();
-      builder.append( violationsFound() );
+      if ( violations.violations().stream().anyMatch( violation -> violation.severity() == Violation.Severity.ERROR ) ) {
+         builder.append( violationsFound() );
+      }
 
       // Different categories of violations to handle:
       // ModelResolutionViolations are handled together, since failure to resolve one

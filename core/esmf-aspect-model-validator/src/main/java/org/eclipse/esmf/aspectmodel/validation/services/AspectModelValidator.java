@@ -260,7 +260,8 @@ public class AspectModelValidator implements Validator {
       final Stream<Supplier<RdfBasedValidator>> builtInValidators = Stream.of(
             AspectModelValidator::shaclValidator,
             ModelCycleDetector::new,
-            RegularExpressionExampleValueValidator::new
+            RegularExpressionExampleValueValidator::new,
+            BestPracticeValidator::new
       );
       final Stream<Supplier<RdfBasedValidator>> extensionValidators =
             ExtensionService.getRdfBasedValidators().stream()

@@ -11,24 +11,24 @@
  * SPDX-License-Identifier: MPL-2.0
  */
 
-package org.eclipse.esmf.turtle.languageserver.aspect.service;
+package org.eclipse.esmf.aspectmodel.validation.services;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.eclipse.esmf.turtle.languageserver.aspect.TestUtil.parsedDocument;
 
+import java.net.URI;
 import java.util.stream.Stream;
 
 import org.eclipse.esmf.aspectmodel.VersionInfo;
 import org.eclipse.esmf.aspectmodel.Violation;
 import org.eclipse.esmf.aspectmodel.ViolationReport;
-import org.eclipse.esmf.aspectmodel.validation.DefaultDocumentLocationViolation;
-import org.eclipse.esmf.turtle.languageserver.lsp.text.ParsedDocument;
+import org.eclipse.esmf.aspectmodel.resolver.services.TurtleLoader;
+import org.eclipse.esmf.aspectmodel.validation.services.BestPracticeValidator.BestPracticeViolation;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-class AspectModelNamingConventionValidationServiceTest {
+class BestPracticeValidatorTest {
    private static final String PREFIXES = """
       @prefix : <urn:samm:org.eclipse.esmf.test:1.0.0#> .
       @prefix samm: <urn:samm:org.eclipse.esmf.samm:meta-model:2.2.0#> .
@@ -41,7 +41,7 @@ class AspectModelNamingConventionValidationServiceTest {
    private static final String BEST_PRACTICES_DOCS = "https://eclipse-esmf.github.io/samm-specification/%s/appendix/best-practices.html"
          .formatted( VersionInfo.ASPECT_META_MODEL_VERSION );
 
-   private final AspectModelNamingConventionValidationService service = new AspectModelNamingConventionValidationService();
+   private final BestPracticeValidator validator = new BestPracticeValidator();
 
    static Stream<Arguments> namingConventionErrorScenarios() {
       return Stream.of(
@@ -119,11 +119,9 @@ class AspectModelNamingConventionValidationServiceTest {
    @MethodSource( "namingConventionErrorScenarios" )
    void namingConventionViolationProducesError( final String scenarioName, final String content, final String expectedErrorCode,
          final String expectedHref, final String expectedMessage ) {
-      final ParsedDocument document = parsedDocument( "Aspect.ttl", PREFIXES + content );
+      final ViolationReport report = validate( PREFIXES + content );
 
-      final ViolationReport report = service.validate( document );
-
-      assertThat( report.violations() ).singleElement().isInstanceOfSatisfying( DefaultDocumentLocationViolation.class, diagnostic -> {
+      assertThat( report.violations() ).singleElement().isInstanceOfSatisfying( BestPracticeViolation.class, diagnostic -> {
          assertThat( diagnostic.code().code() ).isEqualTo( expectedErrorCode );
          assertThat( diagnostic.code().href() ).contains( expectedHref );
          assertThat( diagnostic.severity() ).isEqualTo( Violation.Severity.ERROR );
@@ -282,11 +280,9 @@ class AspectModelNamingConventionValidationServiceTest {
    @MethodSource( "namingBestPracticeInfoScenarios" )
    void namingBestPracticeViolationProducesInfo( final String scenarioName, final String content, final String expectedErrorCode,
          final String expectedHref, final String expectedMessage ) {
-      final ParsedDocument document = parsedDocument( "Aspect.ttl", PREFIXES + content );
+      final ViolationReport report = validate( PREFIXES + content );
 
-      final ViolationReport report = service.validate( document );
-
-      assertThat( report.violations() ).singleElement().isInstanceOfSatisfying( DefaultDocumentLocationViolation.class, diagnostic -> {
+      assertThat( report.violations() ).singleElement().isInstanceOfSatisfying( BestPracticeViolation.class, diagnostic -> {
          assertThat( diagnostic.code().code() ).isEqualTo( expectedErrorCode );
          assertThat( diagnostic.code().href() ).contains( expectedHref );
          assertThat( diagnostic.severity() ).isEqualTo( Violation.Severity.INFO );
@@ -298,7 +294,6 @@ class AspectModelNamingConventionValidationServiceTest {
       return Stream.of(
             Arguments.of(
                   "characteristic name starting uppercase produces no diagnostic",
-                  "Aspect.ttl",
                   PREFIXES + """
                      :Vehicle a samm:Aspect ;
                         samm:properties ( :property ) .
@@ -312,7 +307,6 @@ class AspectModelNamingConventionValidationServiceTest {
             ),
             Arguments.of(
                   "property names are not flagged by characteristic naming convention",
-                  "Aspect.ttl",
                   PREFIXES + """
                      :Vehicle a samm:Aspect ;
                         samm:properties ( :myValue ) .
@@ -326,7 +320,6 @@ class AspectModelNamingConventionValidationServiceTest {
             ),
             Arguments.of(
                   "non aspect model document is ignored",
-                  "plain.ttl",
                   """
                      @prefix ex: <http://example.com#> .
 
@@ -335,7 +328,6 @@ class AspectModelNamingConventionValidationServiceTest {
             ),
             Arguments.of(
                   "camel cased name without acronym produces no acronym diagnostic",
-                  "Aspect.ttl",
                   PREFIXES + """
                      :Vehicle a samm:Aspect ;
                         samm:properties ( :documentUrl ) .
@@ -349,7 +341,6 @@ class AspectModelNamingConventionValidationServiceTest {
             ),
             Arguments.of(
                   "description starting uppercase with punctuation produces no diagnostic",
-                  "Aspect.ttl",
                   PREFIXES + """
                      :Vehicle a samm:Aspect ;
                         samm:description "This is a test description."@en ;
@@ -361,9 +352,12 @@ class AspectModelNamingConventionValidationServiceTest {
 
    @ParameterizedTest( name = "{0}" )
    @MethodSource( "noDiagnosticScenarios" )
-   void producesNoDiagnostic( final String scenarioName, final String fileName, final String content ) {
-      final ParsedDocument document = parsedDocument( fileName, content );
-      final ViolationReport report = service.validate( document );
+   void producesNoDiagnostic( final String scenarioName, final String content ) {
+      final ViolationReport report = validate( content );
       assertThat( report.violations() ).isEmpty();
+   }
+
+   private ViolationReport validate( final String content ) {
+      return validator.validateModel( TurtleLoader.loadTurtle( content, URI.create( "file:///Aspect.ttl" ) ).get() );
    }
 }

@@ -17,6 +17,7 @@ import java.net.URI;
 import java.util.NoSuchElementException;
 
 import org.eclipse.esmf.aspectmodel.AspectModelFile;
+import org.eclipse.esmf.aspectmodel.ViolationReport;
 import org.eclipse.esmf.aspectmodel.loader.AspectModelLoader;
 import org.eclipse.esmf.aspectmodel.resolver.ResolutionStrategy;
 import org.eclipse.esmf.metamodel.Aspect;
@@ -33,6 +34,16 @@ public interface InputHandler {
     * @return the AspectModel
     */
    AspectModel loadAspectModel();
+
+   /**
+    * Returns the findings of the validation done by the last {@link #loadAspectModel()} call.
+    * Implementations that validate the model should override this method.
+    *
+    * @return the report, empty if there were no findings or the input was loaded without validation
+    */
+   default ViolationReport validationReport() {
+      return ViolationReport.EMPTY;
+   }
 
    /**
     * Loads the single Aspect given in the input if there is one, otherwise will return a

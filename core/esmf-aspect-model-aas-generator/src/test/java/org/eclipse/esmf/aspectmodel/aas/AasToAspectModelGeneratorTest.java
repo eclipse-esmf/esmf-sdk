@@ -69,6 +69,7 @@ import org.eclipse.esmf.aspectmodel.loader.AspectModelLoader;
 import org.eclipse.esmf.aspectmodel.serializer.AspectSerializer;
 import org.eclipse.esmf.aspectmodel.urn.AspectModelUrn;
 import org.eclipse.esmf.aspectmodel.validation.services.AspectModelValidator;
+import org.eclipse.esmf.aspectmodel.validation.services.BestPracticeValidator.BestPracticeViolation;
 import org.eclipse.esmf.aspectmodel.validation.services.ViolationFormatter;
 import org.eclipse.esmf.metamodel.Aspect;
 import org.eclipse.esmf.metamodel.AspectModel;
@@ -131,7 +132,7 @@ class AasToAspectModelGeneratorTest {
          } );
 
          final ViolationReport violations = new AspectModelValidator().validateModel( aspectModel );
-         if ( !violations.isEmpty() ) {
+         if ( violations.violations().stream().anyMatch( violation -> !( violation instanceof BestPracticeViolation ) ) ) {
             final String report = new ViolationFormatter().apply( violations );
             System.out.println( report );
             System.out.println( "====" );
@@ -727,7 +728,8 @@ class AasToAspectModelGeneratorTest {
       final String result = AspectSerializer.INSTANCE.aspectToString( aspect );
       assertThat( result ).isNotBlank();
       final AspectModel aspectModel = new AspectModelLoader().load( new ByteArrayInputStream( result.getBytes() ), sourceUri );
-      assertThat( new AspectModelValidator().validateModel( aspectModel ).violations() ).isEmpty();
+      assertThat( new AspectModelValidator().validateModel( aspectModel ).violations() )
+            .filteredOn( violation -> !( violation instanceof BestPracticeViolation ) ).isEmpty();
       return result;
    }
 

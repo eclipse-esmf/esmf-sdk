@@ -52,6 +52,14 @@ class ViolationFormatterTest {
    }
 
    @Test
+   void testInfoFindings() {
+      final ViolationReport report = validator.validateModel( TestResources.load( TestAspect.ASPECT_WITH_ENTITY ) );
+      final String output = formatter.apply( report );
+      assertThat( output ).contains( "INFO at line 18 column 1: [INFO_NAMING_BEST_PRACTICES] Name 'AspectWithEntity'" );
+      assertThat( output ).doesNotContain( "Validation errors were found", "Error at line" );
+   }
+
+   @Test
    void testInvalidSyntaxViolation() {
       final Either<ViolationReport, AspectModel> result = TestResources.loadWithValidation(
             InvalidTestAspect.INVALID_SYNTAX, validator );

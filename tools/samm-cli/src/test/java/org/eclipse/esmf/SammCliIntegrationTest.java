@@ -46,8 +46,8 @@ public class SammCliIntegrationTest extends SammCliAbstractTest {
    @Test
    void testAspectValidateValidModel() {
       final ProcessLauncher.ExecutionResult result =
-            sammCli.runAndExpectSuccess( "--disable-color", "aspect", defaultInputFile, "validate" );
-      assertThat( result.stdout() ).isEqualTo( "Validating " + defaultInputFile + " - ✔" + System.lineSeparator() );
+            sammCli.runAndExpectSuccess( "--disable-color", "aspect", VALID_INPUT_FILE, "validate" );
+      assertThat( result.stdout() ).isEqualTo( "Validating " + VALID_INPUT_FILE + " - ✔" + System.lineSeparator() );
       assertThat( result.stderr() ).isEmpty();
    }
 

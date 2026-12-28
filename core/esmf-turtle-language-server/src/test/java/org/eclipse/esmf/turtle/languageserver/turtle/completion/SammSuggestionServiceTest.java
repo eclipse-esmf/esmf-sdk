@@ -25,6 +25,7 @@ import org.eclipse.esmf.aspectmodel.Violation;
 import org.eclipse.esmf.aspectmodel.loader.AspectModelLoader;
 import org.eclipse.esmf.aspectmodel.resolver.services.TurtleLoader;
 import org.eclipse.esmf.aspectmodel.validation.services.AspectModelValidator;
+import org.eclipse.esmf.aspectmodel.validation.services.BestPracticeValidator.BestPracticeViolation;
 import org.eclipse.esmf.metamodel.datatype.SammType;
 import org.eclipse.esmf.metamodel.datatype.SammXsdType;
 import org.eclipse.esmf.turtle.languageserver.lsp.text.Document;
@@ -659,7 +660,9 @@ class SammSuggestionServiceTest {
          final String source = applyText( request, item, filled );
          final List<String> violations = validator
                .validateModel( () -> new AspectModelLoader().load( source, URI.create( "file:///test.ttl" ) ) )
-               .violations().stream().map( Violation::message ).toList();
+               .violations().stream()
+               .filter( violation -> !( violation instanceof BestPracticeViolation ) )
+               .map( Violation::message ).toList();
          assertThat( violations ).as( "%s with data type %s%n%s", label, choice, source ).isEmpty();
       }
    }

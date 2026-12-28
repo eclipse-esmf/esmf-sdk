@@ -44,7 +44,11 @@ public class Validate extends AspectModelMojo {
             .flatMap( aspectModel -> validator.validateModel( aspectModel ).violations().stream() ).toList();
 
       if ( !violations.isEmpty() ) {
-         throw new MojoFailureException( new ViolationFormatter().apply( new ViolationReport( violations ) ) );
+         final String report = new ViolationFormatter().apply( new ViolationReport( violations ) );
+         if ( violations.stream().anyMatch( violation -> violation.severity() == Violation.Severity.ERROR ) ) {
+            throw new MojoFailureException( report );
+         }
+         LOG.info( report );
       }
 
       LOG.info( "Aspect Models are valid." );

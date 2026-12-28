@@ -1,3 +1,2 @@
 org.eclipse.esmf.turtle.languageserver.turtle.TurtleSyntaxViolationService
 org.eclipse.esmf.turtle.languageserver.aspect.service.AspectModelValidationService
-org.eclipse.esmf.turtle.languageserver.aspect.service.AspectModelNamingConventionValidationService

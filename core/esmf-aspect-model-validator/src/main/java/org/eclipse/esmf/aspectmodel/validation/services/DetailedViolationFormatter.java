@@ -140,6 +140,7 @@ public class DetailedViolationFormatter extends ViolationFormatter implements Sh
             builder.append( "    - reason: " ).append( violation.message() ).append( "\n" );
          }
       }
+
       return builder.toString();
    }
 
@@ -179,6 +180,7 @@ public class DetailedViolationFormatter extends ViolationFormatter implements Sh
       builder.append( "processing-failure: " ).append( "\n" );
       builder.append( "  - message: " ).append( violation.message() ).append( "\n" );
       builder.append( "  - error-code: " ).append( violation.code().code() ).append( "\n" );
+      builder.append( "  - severity: " ).append( violation.severity() ).append( "\n" );
       builder.append( "  - location: (line %d, column %d)".formatted( violation.location().fromLine() + 1,
             violation.location().fromColumn() + 1 ) ).append( "\n" );
       if ( violation instanceof final UnresolvedReferenceViolation reference ) {
