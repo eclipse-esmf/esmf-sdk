@@ -44,6 +44,13 @@ import org.junit.jupiter.api.condition.OS;
 import org.slf4j.LoggerFactory;
 
 abstract class SammCliAbstractTest {
+   protected static final String VALIDATION_MODELS_ROOT =
+         Path.of( System.getProperty( "user.dir" ), "src", "test", "resources", "validation" ).toString();
+   // Models without any validation findings
+   protected static final String VALID_INPUT_FILE = validationModel( "Vehicle.ttl" );
+   protected static final String SECOND_VALID_INPUT_FILE = validationModel( "Machine.ttl" );
+   protected static final String VALID_INPUT_URN = "urn:samm:org.eclipse.esmf.test.validation:1.0.0#Vehicle";
+
    protected ProcessLauncher<?> sammCli = getCli();
    protected final TestModel testModel = TestAspect.ASPECT_WITH_ENTITY;
    protected final String defaultInputFile = inputFile( testModel ).getAbsolutePath();
@@ -96,6 +103,13 @@ abstract class SammCliAbstractTest {
       } catch ( final IOException e ) {
          throw new RuntimeException( e );
       }
+   }
+
+   /**
+    * Returns the path of a model that is only used to test the validate command
+    */
+   protected static String validationModel( final String filename ) {
+      return Path.of( VALIDATION_MODELS_ROOT, "org.eclipse.esmf.test.validation", "1.0.0", filename ).toString();
    }
 
    /**

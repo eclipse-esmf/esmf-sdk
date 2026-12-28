@@ -212,15 +212,23 @@ class SammCliTest extends SammCliAbstractTest {
 
    @Test
    void testAspectValidateValidModel() {
-      final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect", defaultInputFile, "validate" );
-      assertThat( result.stdout() ).startsWith( "Validating " + defaultInputFile + " - ✔" + System.lineSeparator() );
+      final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect", VALID_INPUT_FILE, "validate" );
+      assertThat( result.stdout() ).isEqualTo( "Validating " + VALID_INPUT_FILE + " - ✔" + System.lineSeparator() );
       assertThat( result.stderr() ).isEmpty();
    }
 
    @Test
    void testAspectValidatePrintsInfoFindings() {
-      final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect", defaultInputFile, "validate" );
-      assertThat( result.stdout() ).contains( "INFO at line", "INFO_NAMING_BEST_PRACTICES" ).doesNotContain( "Error at line" );
+      final String input = validationModel( "BestPracticeFindings.ttl" );
+      final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect", input, "validate" );
+      assertThat( result.stdout() ).startsWith( "Validating " + input + " - ✔" + System.lineSeparator() );
+      assertThat( result.stdout().lines() ).filteredOn( line -> line.contains( "INFO_NAMING_BEST_PRACTICES" ) ).satisfiesExactly(
+            line -> assertThat( line ).contains( "INFO at line 16 ", "Name 'VehicleURL' should use camel case for acronyms" ),
+            line -> assertThat( line ).contains( "INFO at line 21 ", "Name 'colorProperty' should not contain" ),
+            line -> assertThat( line ).contains( "INFO at line 22 ", "Description should end with a period" ),
+            line -> assertThat( line ).contains( "INFO at line 22 ", "Description should start with an uppercase letter" ) );
+      assertThat( result.stdout() ).doesNotContain( "Error at line" );
+      assertThat( result.stderr() ).isEmpty();
    }
 
    @Test
@@ -233,37 +241,36 @@ class SammCliTest extends SammCliAbstractTest {
 
    @Test
    void testAspectValidateMultipleFiles() {
-      final String secondInput = inputFile( TestAspect.ASPECT_WITH_SIMPLE_PROPERTIES ).getAbsolutePath();
       final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect",
-            defaultInputFile, secondInput, defaultInputFile, "validate" );
-      assertThat( result.stdout().lines() ).filteredOn( line -> line.startsWith( "Validating" ) ).containsExactly(
-            "Validating " + defaultInputFile + " - ✔", "Validating " + secondInput + " - ✔",
-            "Validating " + defaultInputFile + " - ✔" );
+            VALID_INPUT_FILE, SECOND_VALID_INPUT_FILE, VALID_INPUT_FILE, "validate" );
+      assertThat( result.stdout().lines().toList() ).containsExactly(
+            "Validating " + VALID_INPUT_FILE + " - ✔", "Validating " + SECOND_VALID_INPUT_FILE + " - ✔",
+            "Validating " + VALID_INPUT_FILE + " - ✔" );
       assertThat( result.stderr() ).isEmpty();
    }
 
 
    @Test
    void testAspectValidateMultipleFilesWithOverlappingModelsRoot( @TempDir final Path tmp ) throws IOException {
-      final Path versionDir = Files.createDirectories( tmp.resolve( "org.eclipse.esmf.test/1.0.0" ) );
-      final Path first = Files.copy( Path.of( defaultInputFile ), versionDir.resolve( "First.ttl" ) );
-      final Path second = Files.copy( inputFile( TestAspect.ASPECT_WITH_SIMPLE_PROPERTIES ).toPath(), versionDir.resolve( "Second.ttl" ) );
+      final Path versionDir = Files.createDirectories( tmp.resolve( "org.eclipse.esmf.test.validation/1.0.0" ) );
+      final Path first = Files.copy( Path.of( VALID_INPUT_FILE ), versionDir.resolve( "First.ttl" ) );
+      final Path second = Files.copy( Path.of( SECOND_VALID_INPUT_FILE ), versionDir.resolve( "Second.ttl" ) );
       Files.copy( inputFile( InvalidTestAspect.INVALID_SYNTAX ).toPath(), versionDir.resolve( "Unselected.ttl" ) );
       final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect",
             first.toString(), second.toString(), "validate", "--models-root", tmp.toString() );
-      assertThat( result.stdout().lines() ).filteredOn( line -> line.startsWith( "Validating" ) ).containsExactly(
+      assertThat( result.stdout().lines().toList() ).containsExactly(
             "Validating " + first + " - ✔", "Validating " + second + " - ✔" );
       assertThat( result.stderr() ).isEmpty();
    }
 
    @Test
    void testAspectValidateMultipleFilesWithDuplicateDefinitions( @TempDir final Path tmp ) throws IOException {
-      final Path first = Files.copy( Path.of( defaultInputFile ), tmp.resolve( "First.ttl" ) );
-      final Path second = Files.copy( Path.of( defaultInputFile ), tmp.resolve( "Second.ttl" ) );
+      final Path first = Files.copy( Path.of( VALID_INPUT_FILE ), tmp.resolve( "First.ttl" ) );
+      final Path second = Files.copy( Path.of( VALID_INPUT_FILE ), tmp.resolve( "Second.ttl" ) );
       final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect",
             first.toString(), second.toString(), "validate" );
       assertThat( result.stdout() ).doesNotContain( "Duplicate definition" );
-      assertThat( result.stdout().lines() ).filteredOn( line -> line.startsWith( "Validating" ) ).containsExactly(
+      assertThat( result.stdout().lines().toList() ).containsExactly(
             "Validating " + first + " - ✔", "Validating " + second + " - ✔" );
       assertThat( result.stderr() ).isEmpty();
    }
@@ -280,9 +287,9 @@ class SammCliTest extends SammCliAbstractTest {
    @Test
    void testAspectValidateMultipleInputsWithUrn() {
       final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect",
-            defaultInputFile, defaultInputUrn, "validate", "--models-root", defaultModelsRoot );
-      assertThat( result.stdout().lines() ).filteredOn( line -> line.startsWith( "Validating" ) ).containsExactly(
-            "Validating " + defaultInputFile + " - ✔", "Validating " + defaultInputUrn + " - ✔" );
+            VALID_INPUT_FILE, VALID_INPUT_URN, "validate", "--models-root", VALIDATION_MODELS_ROOT );
+      assertThat( result.stdout().lines().toList() ).containsExactly(
+            "Validating " + VALID_INPUT_FILE + " - ✔", "Validating " + VALID_INPUT_URN + " - ✔" );
       assertThat( result.stderr() ).isEmpty();
    }
 
@@ -308,9 +315,9 @@ class SammCliTest extends SammCliAbstractTest {
 
    @Test
    void testAspectFromUrnValidateValidModel() {
-      final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect", defaultInputUrn, "validate", "--models-root",
-            defaultModelsRoot );
-      assertThat( result.stdout() ).startsWith( "Validating " + defaultInputUrn + " - ✔" + System.lineSeparator() );
+      final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect", VALID_INPUT_URN, "validate", "--models-root",
+            VALIDATION_MODELS_ROOT );
+      assertThat( result.stdout() ).isEqualTo( "Validating " + VALID_INPUT_URN + " - ✔" + System.lineSeparator() );
       assertThat( result.stderr() ).isEmpty();
    }
 
@@ -328,12 +335,13 @@ class SammCliTest extends SammCliAbstractTest {
       final File invalidInput = inputFile( InvalidTestAspect.INVALID_SYNTAX );
       final String modelsRoot = invalidInput.getParentFile().getParentFile().getParent();
       final String invalidUrn = InvalidTestAspect.INVALID_SYNTAX.getUrn().toString();
-      final ExecutionResult result = sammCli.apply( "--disable-color", "aspect", defaultInputFile, invalidUrn,
-            defaultInputFile + 'x', "validate", "--models-root", modelsRoot, "--details" );
+      final ExecutionResult result = sammCli.apply( "--disable-color", "aspect", VALID_INPUT_FILE, invalidUrn,
+            VALID_INPUT_FILE + 'x', "validate", "--models-root", modelsRoot, "--details" );
       assertThat( result.exitStatus() ).isEqualTo( 1 );
       assertThat( result.stdout() )
-            .startsWith( "Validating " + defaultInputFile + " - ✔" )
-            .contains( "Validating " + invalidUrn + " - ", InvalidSyntaxViolation.ERROR_CODE ).doesNotContain( defaultInputFile + 'x' );
+            .startsWith( "Validating " + VALID_INPUT_FILE + " - ✔"
+                  + System.lineSeparator() + "Validating " + invalidUrn + " - " )
+            .contains( InvalidSyntaxViolation.ERROR_CODE ).doesNotContain( VALID_INPUT_FILE + 'x' );
       assertThat( result.stderr() ).isEmpty();
    }
 
@@ -354,7 +362,7 @@ class SammCliTest extends SammCliAbstractTest {
       final String remoteModelsDirectory = "core/esmf-test-aspect-models/src/main/resources/valid";
       final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect",
             defaultInputUrn, "validate", "--github", "eclipse-esmf/esmf-sdk", "--github-directory", remoteModelsDirectory );
-      assertThat( result.stdout() ).startsWith( "Validating " + defaultInputUrn + " - ✔" + System.lineSeparator() );
+      assertThat( result.stdout() ).isEqualTo( "Validating " + defaultInputUrn + " - ✔" + System.lineSeparator() );
       assertThat( result.stderr() ).isEmpty();
    }
 
@@ -370,12 +378,12 @@ class SammCliTest extends SammCliAbstractTest {
 
    @Test
    void testAspectValidateWithRelativePath() {
-      final File workingDirectory = new File( defaultInputFile ).getParentFile();
-      final String relativeFileName = '.' + File.separator + new File( defaultInputFile ).getName();
+      final File workingDirectory = new File( VALID_INPUT_FILE ).getParentFile();
+      final String relativeFileName = '.' + File.separator + new File( VALID_INPUT_FILE ).getName();
 
       final ExecutionResult result = sammCli.apply( List.of( "--disable-color", "aspect", relativeFileName, "validate" ), Optional.empty(),
             workingDirectory );
-      assertThat( result.stdout() ).startsWith( "Validating " + relativeFileName + " - ✔" + System.lineSeparator() );
+      assertThat( result.stdout() ).isEqualTo( "Validating " + relativeFileName + " - ✔" + System.lineSeparator() );
       assertThat( result.stderr() ).isEmpty();
    }
 
@@ -391,8 +399,8 @@ class SammCliTest extends SammCliAbstractTest {
 
    @Test
    void testAspectValidateWithDetails() {
-      final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect", defaultInputFile, "validate", "--details" );
-      assertThat( result.stdout() ).startsWith( "Validating " + defaultInputFile + " - ✔" + System.lineSeparator() );
+      final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect", VALID_INPUT_FILE, "validate", "--details" );
+      assertThat( result.stdout() ).isEqualTo( "Validating " + VALID_INPUT_FILE + " - ✔" + System.lineSeparator() );
       assertThat( result.stderr() ).isEmpty();
 
       final File invalidModel = inputFile( InvalidTestAspect.INVALID_SYNTAX );
@@ -406,9 +414,9 @@ class SammCliTest extends SammCliAbstractTest {
 
    @Test
    void testAspectValidateWithCustomResolver() {
-      final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect", defaultInputFile, "validate",
+      final ExecutionResult result = sammCli.runAndExpectSuccess( "--disable-color", "aspect", VALID_INPUT_FILE, "validate",
             "--custom-resolver", resolverCommand() );
-      assertThat( result.stdout() ).startsWith( "Validating " + defaultInputFile + " - ✔" + System.lineSeparator() );
+      assertThat( result.stdout() ).isEqualTo( "Validating " + VALID_INPUT_FILE + " - ✔" + System.lineSeparator() );
       assertThat( result.stderr() ).isEmpty();
    }
 

@@ -20,6 +20,8 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.apache.jena.rdf.model.Model;
+
 import org.eclipse.esmf.aspectmodel.ViolationReport;
 import org.eclipse.esmf.aspectmodel.loader.AspectModelLoader;
 import org.eclipse.esmf.aspectmodel.resolver.ExternalResolverStrategy;
@@ -49,8 +51,22 @@ public abstract class AbstractInputHandler implements InputHandler {
    protected final ResolverConfigurationMixin resolverConfig;
    protected final boolean details;
    protected final boolean validate;
-   protected final AspectModelValidator validator;
+   protected final ReportKeepingValidator validator;
    protected final ViolationFormatter violationFormatter;
+
+   /**
+    * Keeps the report of the validation done while loading, so that findings that do not prevent
+    * loading can be printed without validating again
+    */
+   protected static class ReportKeepingValidator extends AspectModelValidator {
+      private ViolationReport report = ViolationReport.EMPTY;
+
+      @Override
+      public ViolationReport validateModel( final Model model ) {
+         report = super.validateModel( model );
+         return report;
+      }
+   }
 
    public AbstractInputHandler( final String input, final ResolverConfigurationMixin resolverConfig, final boolean details,
          final boolean validate ) {
@@ -58,7 +74,7 @@ public abstract class AbstractInputHandler implements InputHandler {
       this.resolverConfig = resolverConfig;
       this.details = details;
       this.validate = validate;
-      validator = new AspectModelValidator();
+      validator = new ReportKeepingValidator();
 
       violationFormatter = details
             ? new DetailedViolationFormatter()
@@ -122,6 +138,11 @@ public abstract class AbstractInputHandler implements InputHandler {
    @Override
    public AspectModelLoader aspectModelLoader() {
       return new AspectModelLoader( resolutionStrategies() );
+   }
+
+   @Override
+   public ViolationReport validationReport() {
+      return validator.report;
    }
 
    protected AspectModel getAspectModelOrPrintValidationReport( final Either<ViolationReport, AspectModel> validModelOrViolations ) {
