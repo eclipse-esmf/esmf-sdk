@@ -54,6 +54,7 @@ import org.eclipse.digitaltwin.aas4j.v3.model.Submodel;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElement;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementCollection;
 import org.eclipse.digitaltwin.aas4j.v3.model.SubmodelElementList;
+import org.eclipse.digitaltwin.aas4j.v3.model.ValueReferencePair;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultOperation;
 import org.eclipse.digitaltwin.aas4j.v3.model.impl.DefaultProperty;
 
@@ -436,6 +437,48 @@ class AspectModelAasGeneratorTest {
                   "urn:samm:org.eclipse.esmf.test:1.0.0#stringRegexcProperty" );
 
       checkDataSpecificationIec61360( semanticIds, env );
+   }
+
+   @Test
+   void testTraitKeepsUnitOfBaseCharacteristic() throws DeserializationException {
+      final Environment env = getAssetAdministrationShellFromAspect( TestAspect.ASPECT_WITH_CONSTRAINT );
+
+      final Map<String, DataTypeIec61360> expectedDataTypes = Map.of(
+            "doubleRcProperty", DataTypeIec61360.REAL_MEASURE,
+            "floatRcProperty", DataTypeIec61360.REAL_MEASURE,
+            "bigIntRcProperty", DataTypeIec61360.INTEGER_MEASURE );
+
+      expectedDataTypes.forEach( ( property, dataType ) -> {
+         final DataSpecificationIec61360 dataSpecification = (DataSpecificationIec61360) getDataSpecificationIec61360(
+               "urn:samm:org.eclipse.esmf.test:1.0.0#" + property, env );
+         assertThat( dataSpecification.getUnit() ).as( property ).isEqualTo( "metrePerSecondSquared" );
+         assertThat( dataSpecification.getDataType() ).as( property ).isEqualTo( dataType );
+      } );
+   }
+
+   @Test
+   void testTraitKeepsValuesOfBaseEnumeration() throws DeserializationException {
+      final Environment env = getAssetAdministrationShellFromAspect( TestAspect.ASPECT_WITH_CONSTRAINED_ENUMERATION );
+
+      final DataSpecificationIec61360 dataSpecification = (DataSpecificationIec61360) getDataSpecificationIec61360(
+            "urn:samm:org.eclipse.esmf.test:1.0.0#testProperty", env );
+      assertThat( dataSpecification.getValueList() ).isNotNull();
+      assertThat( dataSpecification.getValueList().getValueReferencePairs() )
+            .extracting( ValueReferencePair::getValue )
+            .containsExactly( "red", "green" );
+   }
+
+   @Test
+   void testTraitWithBaseCollectionIsMappedToSubmodelElementList() throws DeserializationException {
+      final Environment env = getAssetAdministrationShellFromAspect( TestAspect.ASPECT_WITH_LIST_WITH_LENGTH_CONSTRAINT );
+
+      final SubmodelElement element = env.getSubmodels().getFirst().getSubmodelElements().getFirst();
+      assertThat( element ).isInstanceOfSatisfying( SubmodelElementList.class, list -> {
+         assertThat( list.getIdShort() ).isEqualTo( "testPropertyCollectionLengthConstraint" );
+         assertThat( list.getValueTypeListElement() ).isEqualTo( DataTypeDefXsd.NON_NEGATIVE_INTEGER );
+         assertThat( list.getOrderRelevant() ).isTrue();
+      } );
+      assertThat( qualifierValue( element, AspectModelAasVisitor.CARDINALITY_QUALIFIER_TYPE ) ).isEqualTo( "OneToMany" );
    }
 
    @Test
