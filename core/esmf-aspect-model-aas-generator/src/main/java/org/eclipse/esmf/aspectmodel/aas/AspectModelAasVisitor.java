@@ -336,8 +336,9 @@ public class AspectModelAasVisitor implements AspectVisitor<Environment, Context
          return Optional.empty();
       }
 
-      // Characteristic defines how the property is mapped to SubmodelElement
-      final Characteristic characteristic = property.getCharacteristic().get();
+      // The effective characteristic (for a Trait, its baseCharacteristic) determines the mapping to a
+      // SubmodelElement
+      final Characteristic characteristic = property.getEffectiveCharacteristic().orElseThrow();
 
       context.setProperty( property );
       characteristic.accept( this, context );
@@ -594,7 +595,7 @@ public class AspectModelAasVisitor implements AspectVisitor<Environment, Context
       return new DefaultDataSpecificationIec61360.Builder()
             .definition( definitions( definitionsProperty, property.getPreferredNames(), property.getName() ) )
             .preferredName( preferredNames )
-            .dataType( mapCharacteristicIec61360DataType( property.getCharacteristic() ) )
+            .dataType( mapCharacteristicIec61360DataType( property.getEffectiveCharacteristic() ) )
             .build();
    }
 
@@ -984,7 +985,7 @@ public class AspectModelAasVisitor implements AspectVisitor<Environment, Context
       // AAS submodel templates do not support the specification of constraints for SubmodelElements.
       // Hence, they will be
       // ignored and have to be deduced by resolving a SAMM model referenced by its semanticID
-      return visitCharacteristic( trait.getBaseCharacteristic(), context );
+      return trait.getBaseCharacteristic().accept( this, context );
    }
 
    public static class ValueSerializer implements AspectVisitor<String, ModelElement> {
